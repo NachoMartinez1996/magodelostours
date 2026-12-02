@@ -217,18 +217,14 @@ export function initAuthSystem(deps) {
             provider.setCustomParameters({ prompt: "select_account" });
             const credential = await state.authFns.signInWithPopup(state.auth, provider);
             const user = credential.user;
-            await ensureUserDoc(user, {
-                name: user.displayName || user.email?.split("@")[0] || "Explorador",
-                email: user.email,
-                photoURL: user.photoURL || ""
-            });
-            await touchLastLogin(user);
+            try { await ensureUserDoc(user,{name:user.displayName||"Explorador",email:user.email,photoURL:user.photoURL||""}); await touchLastLogin(user); } catch (e) { console.warn("Perfil no sincronizado",e);setProfileFeedback("Ingresaste con Google, pero el perfil no se sincronizó ("+(e.code||"error de conexión")+").","error"); }
             setAuthFeedback("");
         } catch (error) {
             if (error?.code !== "auth/popup-closed-by-user") {
-                setAuthFeedback(getFirebaseMessage(error), "error");
+                console.warn("Google sign-in:", error);
+                setAuthFeedback(getFirebaseMessage(error) + (error?.code ? " [" + error.code + "]" : ""), "error");
             } else {
-                setAuthFeedback("");
+                setAuthFeedback("La ventana de Google se cerró sin completar el ingreso.", "error");
             }
         } finally {
             if (els.googleBtn) els.googleBtn.disabled = false;
@@ -369,11 +365,10 @@ export function initAuthSystem(deps) {
         try {
             const q = query(
                 collection(state.db, "registrations"),
-                where("uid", "==", uid),
-                orderBy("createdAt", "desc")
+                where("uid", "==", uid)
             );
             unsubBookings = onSnapshot(q, snapshot => {
-                renderBookings(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+                renderBookings(snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
                 if (els.statBookings) els.statBookings.textContent = String(snapshot.size);
             }, () => renderBookings([]));
         } catch (_) {
@@ -388,11 +383,10 @@ export function initAuthSystem(deps) {
         try {
             const q = query(
                 collection(state.db, "reviews"),
-                where("uid", "==", uid),
-                orderBy("createdAt", "desc")
+                where("uid", "==", uid)
             );
             unsubReviews = onSnapshot(q, snapshot => {
-                renderUserReviews(snapshot.docs.map(d => ({ id: d.id, ...d.data() })));
+                renderUserReviews(snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
                 if (els.statReviews) els.statReviews.textContent = String(snapshot.size);
             }, () => renderUserReviews([]));
         } catch (_) {

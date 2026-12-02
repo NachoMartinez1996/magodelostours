@@ -1,14 +1,11 @@
 import { fallbackAgenda, fallbackReviews, firebaseConfig } from "./firebase-config.js";
 import { initAuthSystem, saveRegistrationToCloud } from "./auth-system.js";
+import { DEFAULT_TOURS, DEFAULT_RATES, validRates, safeImage } from "./catalog-data.js";
 
 const WHATSAPP_PHONE = "5493413504208";
 const FIREBASE_VERSION = "12.14.0";
 const SHARE_URL = "https://nachomartinez1996.github.io/magodelostours/";
-const PRICE_BY_DURATION = {
-    "1 hora": { ars: 10000, usd: 10, eur: 10 },
-    "1 hora y media": { ars: 15000, usd: 13, eur: 13 },
-    "2 horas": { ars: 20000, usd: 15, eur: 15 }
-};
+let PRICE_BY_DURATION = structuredClone(DEFAULT_RATES);
 
 const state = {
     app: null,
@@ -33,6 +30,7 @@ initPwaInstallPrompt();
 registerServiceWorker();
 initForms();
 initShareTools();
+restorePublicData();
 initFirebase();
 
 function initViews() {
@@ -111,7 +109,10 @@ function initPwaInstallPrompt() {
 }
 
 function registerServiceWorker() {
+    const status=()=>setText("connection-status",navigator.onLine?"En línea":"Sin conexión");status();window.addEventListener("online",status);window.addEventListener("offline",status);
     if (!("serviceWorker" in navigator) || window.location.protocol === "file:") return;
+    document.getElementById("check-update")?.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.getRegistration("./");if(!reg)return;await reg.update();if(reg.waiting){reg.waiting.postMessage({type:"SKIP_WAITING"});setText("version-feedback","Aplicando actualización…");}else setText("version-feedback","Comprobación realizada. Si está descargando, volvé a comprobar.");}catch{setText("version-feedback","No se pudo comprobar.");}});
+    let controlled=Boolean(navigator.serviceWorker.controller);navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled)location.reload();controlled=true;});
 
     window.addEventListener("load", () => {
         navigator.serviceWorker.register("./sw.js").catch(error => {
@@ -242,13 +243,7 @@ function initForms() {
     buildToursMap();
 
     // Make 'Reservar' buttons inside tour cards open the booking flow (instead of direct WhatsApp)
-    document.querySelectorAll('.tour-card [data-reserve-tour]').forEach(btn => {
-        btn.addEventListener('click', (e) => {
-            e.preventDefault();
-            const tour = btn.dataset.reserveTour;
-            showBookingForTour(tour, btn.dataset.tourMeeting || "");
-        });
-    });
+    document.getElementById("tour-grid")?.addEventListener("click", e=>{const btn=e.target.closest("[data-reserve-tour]");if(btn){e.preventDefault();showBookingForTour(btn.dataset.reserveTour,btn.dataset.tourMeeting||"");}});
 
     // Confirmation dialog buttons inside booking form
     document.getElementById("booking-confirm-email")?.addEventListener("click", async () => {
@@ -293,6 +288,16 @@ function initForms() {
     });
 }
 
+function publicSave(key,value){try{localStorage.setItem("mago-public-"+key,JSON.stringify(value));}catch{}}
+function publicRead(key,fallback){try{return JSON.parse(localStorage.getItem("mago-public-"+key)||"null")??fallback;}catch{return fallback;}}
+function renderCatalog(tours){
+const grid=document.getElementById("tour-grid");if(!grid)return;
+const active=tours.filter(t=>t.published!==false);
+grid.innerHTML=active.map(t=>`<article class="tour-card"><img loading="lazy" decoding="async" src="${escapeHtml(safeImage(t.image))}" alt="${escapeHtml(t.alt||t.title)}"><div class="tour-card__body"><p class="tour-card__tag">${escapeHtml(t.category)}</p><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.description)}</p><span>Tiempo estimado: ${escapeHtml(t.duration)}</span><div class="tour-card__actions"><button type="button" class="site-button site-button--small" data-reserve-tour="${escapeHtml(t.title)}" data-tour-meeting="${escapeHtml(t.meeting)}">Reservar</button></div></div></article>`).join("")||"<p>No hay recorridos publicados.</p>";
+setText("tour-count",String(active.length));buildToursMap();}
+function applyRates(rates){if(!validRates(rates))return;PRICE_BY_DURATION=rates;const select=document.getElementById("booking-duration");if(select&&!document.getElementById("booking-agenda-id")?.value){for(const option of select.options)if(rates[option.value])option.dataset.price="$"+rates[option.value].ars+" ARS";updateBookingPriceUI();}}
+function restorePublicData(){renderCatalog(publicRead("catalog",DEFAULT_TOURS));applyRates(publicRead("rates",DEFAULT_RATES));const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const agenda=publicRead("agenda",[]).filter(x=>!x.date||x.date>=today);renderAgenda(agenda.length?agenda:fallbackAgenda);renderReviews(publicRead("reviews",fallbackReviews));}
+function subscribePublicSettings(){const {doc,onSnapshot}=state.firestore;for(const [key,apply] of [["catalog",renderCatalog],["rates",applyRates]])onSnapshot(doc(state.db,"siteConfig",key),snap=>{if(!snap.exists())return;const value=snap.data()[key==="catalog"?"tours":"rates"];if(key==="catalog"?Array.isArray(value):validRates(value)){publicSave(key,value);apply(value);}},e=>console.warn("Configuración no disponible",key,e));}
 function buildToursMap() {
     toursMap = {};
     document.querySelectorAll('.tour-card').forEach(card => {
@@ -483,9 +488,8 @@ function initPasswordToggles() {
 
 async function initFirebase() {
     try {
-        const [appMod, analyticsMod, authMod, firestoreMod] = await Promise.all([
+        const [appMod, authMod, firestoreMod] = await Promise.all([
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
-            import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-analytics.js`),
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-auth.js`),
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-firestore.js`)
         ]);
@@ -497,11 +501,7 @@ async function initFirebase() {
         state.authFns = authMod;
         state.firebaseReady = true;
 
-        analyticsMod.isSupported()
-            .then(supported => {
-                if (supported) state.analytics = analyticsMod.getAnalytics(state.app);
-            })
-            .catch(() => {});
+        import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-analytics.js`).then(async m=>{if(await m.isSupported())state.analytics=m.getAnalytics(state.app);}).catch(()=>{});
 
         authMod.onAuthStateChanged(state.auth, user => {
             state.user = user;
@@ -509,15 +509,15 @@ async function initFirebase() {
             autofillFromProfile(user);
         });
 
+        subscribePublicSettings();
         subscribeAgenda();
         subscribeReviews();
         loadPaymentConfig();
     } catch (error) {
         console.warn("Firebase no está disponible. La página conserva las funciones públicas.", error);
-        renderAgenda(fallbackAgenda);
-        renderReviews(fallbackReviews);
+        restorePublicData();
         const authStatus = document.getElementById("auth-status");
-        if (authStatus) authStatus.textContent = "Firebase no está disponible ahora. Podés seguir consultando por WhatsApp.";
+        if (authStatus) authStatus.textContent = "No se pudo iniciar Firebase (" + (error.code || error.message || "sin detalle") + ").";
     }
 }
 
@@ -941,28 +941,13 @@ function parsePriceNumber(str) {
             const durationVal = durationSelect?.value || "";
             let perARS = null, perUSD = null, perEUR = null;
 
-            if (durationVal && PRICE_BY_DURATION[durationVal]) {
+            if (!document.getElementById("booking-price")?.value && durationVal && PRICE_BY_DURATION[durationVal]) {
                 const m = PRICE_BY_DURATION[durationVal];
                 perARS = m.ars;
                 perUSD = m.usd;
                 perEUR = m.eur;
             } else {
-                const implied = getImpliedExchangeRates();
-                const currency = details.currency || 'ARS';
-                const base = details.pricePerPerson;
-                if (currency === 'ARS') {
-                    perARS = base;
-                    perUSD = implied.usdARS ? base / implied.usdARS : null;
-                    perEUR = implied.eurARS ? base / implied.eurARS : null;
-                } else if (currency === 'USD') {
-                    perUSD = base;
-                    perARS = implied.usdARS ? base * implied.usdARS : null;
-                    perEUR = (perARS && implied.eurARS) ? perARS / implied.eurARS : null;
-                } else if (currency === 'EUR') {
-                    perEUR = base;
-                    perARS = implied.eurARS ? base * implied.eurARS : null;
-                    perUSD = (perARS && implied.usdARS) ? perARS / implied.usdARS : null;
-                }
+                const per=formatCurrency(details.pricePerPerson,details.currency||"ARS"), total=formatCurrency(details.pricePerPerson*people,details.currency||"ARS");return {perText:per,totalText:total,perHtml:"<strong>Precio por persona:</strong> "+per,totalHtml:"<strong>Total:</strong> "+total};
             }
 
             const totalARS = perARS != null ? perARS * people : null;
@@ -1181,10 +1166,11 @@ function subscribeAgenda() {
             .map(doc => ({ id: doc.id, ...doc.data() }))
             .filter(item => !/^\d{4}-\d{2}-\d{2}$/.test(item.date || "") || item.date >= today)
             .sort(compareAgendaItems);
+        if(!snapshot.metadata.fromCache||items.length)publicSave("agenda",items);
         renderAgenda(items.length ? items : fallbackAgenda);
     }, error => {
         console.warn("No se pudo leer la agenda publicada.", error);
-        renderAgenda(fallbackAgenda);
+        renderAgenda(publicRead("agenda",fallbackAgenda));
         setText("selected-agenda-feedback", "No se pudo cargar la agenda publicada. Podés consultar por WhatsApp.");
     });
 }
@@ -1197,10 +1183,11 @@ function subscribeReviews() {
         const items = snapshot.docs
             .map(doc => ({ id: doc.id, ...doc.data() }))
             .sort(compareCreatedDesc);
+        if(!snapshot.metadata.fromCache||items.length)publicSave("reviews",items);
         renderReviews(items.length ? items : fallbackReviews);
     }, error => {
         console.warn("No se pudieron leer las reseñas aprobadas.", error);
-        renderReviews(fallbackReviews);
+        renderReviews(publicRead("reviews",fallbackReviews));
     });
 }
 
@@ -1395,7 +1382,10 @@ function getFirebaseMessage(error) {
     if (code.includes("auth/too-many-requests")) return "Firebase bloqueó temporalmente el acceso por demasiados intentos. Probá más tarde.";
     if (code.includes("auth/network-request-failed")) return "No hay conexión con Firebase.";
     if (code.includes("auth/weak-password")) return "La contraseña debe tener al menos 6 caracteres.";
-    if (code.includes("auth/operation-not-allowed")) return "Activá Email/Password en Firebase Authentication.";
+    if (code.includes("auth/operation-not-allowed")) return "El método de ingreso no está habilitado en Firebase Authentication.";
+    if (code.includes("auth/unauthorized-domain")) return "El dominio de esta web no está autorizado en Firebase Authentication.";
+    if (code.includes("auth/invalid-api-key")) return "La clave de configuración de Firebase es inválida.";
+    if (code.includes("auth/internal-error")) return "Error interno de Google/Firebase; revisá el proveedor de Google." ;
     if (code.includes("auth/popup-blocked")) return "El navegador bloqueó la ventana de Google. Permití ventanas emergentes e intentá de nuevo.";
     if (code.includes("auth/account-exists-with-different-credential")) return "Ese email ya está registrado con otro método. Probá ingresar con email y contraseña.";
     return "No se pudo completar la operación.";

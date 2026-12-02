@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.0.0";
+const VERSION_CACHE = "2.1.0";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -16,6 +16,7 @@ const shellFiles = [
     "./auth-system.js",
     "./admin.js",
     "./payment-service.js",
+    "./catalog-data.js",
     "./firebase-config.js",
     "./manifest.json",
     "./share-qr.svg",
@@ -27,7 +28,24 @@ const shellFiles = [
     "./Favicon/android-icon-512x512.png",
     "./Logos/LogoGemini.png",
     "./Memoria/castagnino.jpg", "./Memoria/catedral.jpg", "./Memoria/escarapela.png", "./Memoria/estevez.jpg", "./Memoria/helado.jpg", "./Memoria/independencia.jpg", "./Memoria/monumento.jpg", "./Memoria/puente.jpg", "./Memoria/urquiza.jpg", "./Memoria/gigante.png", "./Memoria/coloso.jpg", "./Memoria/elcirculo.png",
-    "./Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg"
+    "./Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg",
+    "./Recorridos/carbonero.jpg",
+    "./Recorridos/cascohistorico.jpg",
+    "./Recorridos/bajada.png",
+    "./Recorridos/Villa%20Hortensia%20-%20Barrio%20Alberdi.jpg",
+    "./Recorridos/rosariazo.png",
+    "./Recorridos/Patria%20Abanderada%20-%20Monumento%20Hist%C3%B3rico%20Nacional%20a%20la%20Bandera.png",
+    "./Recorridos/Boulevar%20Oro%C3%B1o.JPG",
+    "./Recorridos/ParqueField.jpg",
+    "./Recorridos/Paseo%20del%20Siglo%20II.jpeg",
+    "./Recorridos/pichincha.jpg",
+    "./Recorridos/Rosario%20en%20clave%20femenina.png",
+    "./Fotos%20Bario%20Alberdi/Primer%20recorrido/1.jpg",
+    "./Fotos%20Bario%20Alberdi/Primer%20recorrido/2.jpg",
+    "./Fotos%20Bario%20Alberdi/Segundo%20recorrido/1.webp",
+    "./Fotos%20Bario%20Alberdi/Segundo%20recorrido/3.webp",
+    "./Fotos%20Bario%20Alberdi/Segundo%20recorrido/4.webp",
+    "./Fotos%20sobre%20m%C3%AD/Recibia%20de%20G%C3%BA%C3%ADa%20Tur%C3%ADstico%20de%20la%20provincia%20de%20Santa%20Fe.webp"
 ];
 
 function isUpdatableResource(request) {

@@ -1,5 +1,6 @@
 import { ADMIN_EMAIL, firebaseConfig } from "./firebase-config.js";
 import { confirmManualDeposit } from "./payment-service.js";
+import { DEFAULT_TOURS, DEFAULT_RATES, DURATIONS, validRates, safeImage } from "./catalog-data.js";
 
 const FIREBASE_VERSION = "12.14.0";
 
@@ -71,6 +72,7 @@ function bindAdminEvents() {
         state.authFns.signOut(state.auth);
     });
 
+    bindCatalogSettings();
     document.getElementById("agenda-form")?.addEventListener("submit", handleAgendaSubmit);
     document.getElementById("csv-form")?.addEventListener("submit", handleCsvSubmit);
     document.getElementById("payment-form")?.addEventListener("submit", handlePaymentSubmit);
@@ -231,7 +233,8 @@ function subscribeAdminLists() {
         subscribeReviews(),
         subscribeSuggestions(),
         subscribeRegistrations(),
-        subscribeUsers()
+        subscribeUsers(),
+        subscribeCatalogSettings()
     ].filter(Boolean);
     state.subscribed = true;
 }
@@ -242,6 +245,17 @@ function cleanupSubscriptions() {
     state.subscribed = false;
 }
 
+let catalogItems=[];
+function bindCatalogSettings(){
+const list=document.getElementById("catalog-images");for(const t of DEFAULT_TOURS){const option=document.createElement("option");option.value=t.image;list.append(option);}
+const fields=document.getElementById("rates-fields");for(const [i,d] of DURATIONS.entries()){const field=document.createElement("fieldset");const legend=document.createElement("legend");legend.textContent=d;field.append(legend);for(const c of ["ars","usd","eur"]){const label=document.createElement("label");label.textContent=c.toUpperCase();const input=document.createElement("input");input.type="number";input.min="0.01";input.step="0.01";input.required=true;input.id="rate-"+i+"-"+c;label.append(input);field.append(label);}fields.append(field);}
+document.getElementById("catalog-new").addEventListener("click",()=>{document.getElementById("catalog-form").reset();document.getElementById("catalog-id").value="";});
+document.getElementById("catalog-form").addEventListener("submit",async e=>{e.preventDefault();const id=getValue("catalog-id")||crypto.randomUUID();const item={id,title:getValue("catalog-title"),category:getValue("catalog-category"),description:getValue("catalog-description"),duration:getValue("catalog-duration"),meeting:getValue("catalog-meeting"),image:getValue("catalog-image"),alt:getValue("catalog-alt"),published:document.getElementById("catalog-published").checked};if(!item.title||!item.description||!safeImage(item.image)){setText("catalog-feedback","Revisá nombre, descripción y fotografía.");return;}try{await editCatalog(items=>items.some(t=>t.id===id)?items.map(t=>t.id===id?item:t):[...items,item]);document.getElementById("catalog-new").click();setText("catalog-feedback","Recorrido guardado.");}catch(e){setText("catalog-feedback",e.message);}});
+document.getElementById("rates-form").addEventListener("submit",async e=>{e.preventDefault();const rates=Object.fromEntries(DURATIONS.map((d,i)=>[d,Object.fromEntries(["ars","usd","eur"].map(c=>[c,Number(getValue("rate-"+i+"-"+c))]))]));if(!validRates(rates)){setText("rates-feedback","Ingresá importes mayores a cero.");return;}try{await state.firestore.setDoc(state.firestore.doc(state.db,"siteConfig","rates"),{rates,updatedAt:state.firestore.serverTimestamp()});setText("rates-feedback","Tarifas actualizadas.");}catch(e){setText("rates-feedback",e.message);}});
+}
+async function editCatalog(change){const {doc,runTransaction,serverTimestamp}=state.firestore;const ref=doc(state.db,"siteConfig","catalog");await runTransaction(state.db,async tx=>{const snap=await tx.get(ref);const items=snap.exists()?snap.data().tours:DEFAULT_TOURS;const next=change(items);if(next.length>100)throw Error("Máximo 100 recorridos.");tx.set(ref,{tours:next,updatedAt:serverTimestamp()});});}
+function subscribeCatalogSettings(){const {doc,onSnapshot}=state.firestore;const a=onSnapshot(doc(state.db,"siteConfig","catalog"),snap=>{catalogItems=snap.exists()?snap.data().tours:DEFAULT_TOURS;renderCatalogAdmin();},e=>setText("catalog-feedback",e.message));const b=onSnapshot(doc(state.db,"siteConfig","rates"),snap=>{const rates=snap.exists()?snap.data().rates:DEFAULT_RATES;if(validRates(rates))DURATIONS.forEach((d,i)=>["ars","usd","eur"].forEach(c=>document.getElementById("rate-"+i+"-"+c).value=rates[d][c]));},e=>setText("rates-feedback",e.message));return ()=>{a();b();};}
+function renderCatalogAdmin(){const el=document.getElementById("catalog-list");el.replaceChildren();for(const t of catalogItems){const card=adminCard(`<strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.category)} · ${escapeHtml(t.duration)}</span><em>${t.published===false?"Oculto":"Publicado"}</em>`);card.append(actionButton("Editar",()=>{for(const key of ["id","title","category","description","duration","meeting","image","alt"])document.getElementById("catalog-"+key).value=t[key]||"";document.getElementById("catalog-published").checked=t.published!==false;document.getElementById("catalog-form").scrollIntoView();}));card.append(actionButton(t.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>editCatalog(items=>items.map(x=>x.id===t.id?{...x,published:x.published===false}:x)),"Catálogo actualizado.")));card.append(actionButton("Eliminar",()=>{if(confirm("¿Eliminar "+t.title+" del catálogo?"))runAdminAction(()=>editCatalog(items=>items.filter(x=>x.id!==t.id)),"Recorrido eliminado.");}));el.append(card);}}
 function subscribeAgenda() {
     const { collection, deleteDoc, doc, onSnapshot, orderBy, query } = state.firestore;
     const agendaQuery = query(collection(state.db, "agenda"), orderBy("date", "asc"));

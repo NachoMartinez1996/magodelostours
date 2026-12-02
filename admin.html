@@ -43,8 +43,22 @@
                 <p class="form-feedback" id="admin-session-feedback" aria-live="polite"></p>
             </div>
 
-            <nav class="admin-nav" aria-label="Secciones de gestión"><button type="button" data-admin-view="reservas" aria-pressed="true">Reservas</button><button type="button" data-admin-view="agenda" aria-pressed="false">Agenda</button><button type="button" data-admin-view="pagos" aria-pressed="false">Pagos</button><button type="button" data-admin-view="comunidad" aria-pressed="false">Comunidad</button><button type="button" data-admin-view="usuarios" aria-pressed="false">Usuarios</button></nav>
-            <div class="admin-grid" data-admin-section="agenda" hidden>
+            <nav class="admin-nav" aria-label="Secciones de gestión"><button type="button" data-admin-view="reservas" aria-pressed="true">Reservas</button><button type="button" data-admin-view="catalogo" aria-pressed="false">Recorridos</button><button type="button" data-admin-view="tarifas" aria-pressed="false">Tarifas</button><button type="button" data-admin-view="agenda" aria-pressed="false">Agenda</button><button type="button" data-admin-view="pagos" aria-pressed="false">Pagos</button><button type="button" data-admin-view="comunidad" aria-pressed="false">Comunidad</button><button type="button" data-admin-view="usuarios" aria-pressed="false">Usuarios</button></nav>
+            <section class="admin-section" data-admin-section="catalogo" hidden>
+<h2>Catálogo de recorridos</h2><p>Los cambios se publican al guardar. Ocultar no elimina el recorrido.</p>
+<form class="booking-form" id="catalog-form"><input type="hidden" id="catalog-id">
+<label>Nombre<input id="catalog-title" required maxlength="200"></label>
+<label>Categoría<input id="catalog-category" required maxlength="100"></label>
+<label>Descripción<textarea id="catalog-description" required maxlength="4000" rows="4"></textarea></label>
+<label>Duración<select id="catalog-duration"><option>1 hora</option><option>1 hora y media</option><option>2 horas</option></select></label>
+<label>Punto de encuentro<input id="catalog-meeting" maxlength="200"></label>
+<label>Fotografía (ruta del repositorio o URL HTTPS)<input id="catalog-image" list="catalog-images" required maxlength="1000"><datalist id="catalog-images"></datalist></label>
+<label>Texto alternativo<input id="catalog-alt" maxlength="200"></label>
+<label class="checkbox-label"><input id="catalog-published" type="checkbox" checked> Publicar</label>
+<div class="button-row"><button type="submit" class="site-button">Guardar recorrido</button><button type="button" id="catalog-new" class="site-button site-button--light">Nuevo / limpiar</button></div><p id="catalog-feedback" role="status"></p></form>
+<div class="admin-list" id="catalog-list"></div></section>
+<section class="admin-section" data-admin-section="tarifas" hidden><h2>Tarifas por persona</h2><p>Precios independientes en ARS, USD y EUR; no son cotizaciones automáticas.</p><form id="rates-form" class="booking-form"><div id="rates-fields"></div><button type="submit" class="site-button">Guardar tarifas</button><p id="rates-feedback" role="status"></p></form></section>
+<div class="admin-grid" data-admin-section="agenda" hidden>
                 <form class="booking-form" id="agenda-form">
                     <p class="site-eyebrow">Agenda</p>
                     <h3>Nueva salida</h3>
@@ -154,6 +168,7 @@
         </section>
     </main>
 
+    <footer class="site-footer"><p>Panel de gestión · Versión 2.1.0</p></footer>
     <script type="module" src="admin.js"></script>
 </body>
 </html>

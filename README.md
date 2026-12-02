@@ -17,3 +17,6 @@ PWA turística y educativa de Rosario. HTML, CSS, JavaScript y Firebase. Publica
 3. Crear una salida de prueba de 5 cupos; solicitar 2 lugares y verificar que sigue teniendo 5. Registrar la seña: quedan 3. Repetir: siguen 3. Probar una solicitud de 4 y comprobar rechazo.
 4. Abrir administración y volver al inicio sin conexión; comprobar que no se intercambian las páginas. Verificar ambas modalidades de juego offline.
 5. Comprobar en móvil y escritorio; medir rendimiento y ejecutar pruebas de reglas en Firebase Emulator antes de difusión pública.
+
+## 2.1.0
+Catálogo y tarifas en siteConfig/catalog y siteConfig/rates; los originales sirven de respaldo hasta la primera edición. Ocultar controla visibilidad, no privacidad: el documento de catálogo es público. No guardar datos privados allí. La PWA precarga fotos originales y conserva últimas lecturas públicas. Nuevas fotos remotas no garantizan disponibilidad offline. Google necesita proveedor habilitado y dominio autorizado nachomartinez1996.github.io; no se cambió el proyecto Firebase.
