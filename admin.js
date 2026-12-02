@@ -1,4 +1,4 @@
-import { ADMIN_EMAIL, firebaseConfig } from "./firebase-config.js";
+import { isAdminUser, firebaseConfig } from "./firebase-config.js";
 import { confirmManualDeposit, changeReservation } from "./payment-service.js";
 import { DEFAULT_TOURS, DEFAULT_RATES, DURATIONS, validRates, safeImage } from "./catalog-data.js";
 
@@ -32,12 +32,12 @@ async function initAdmin() {
         bindAdminEvents();
 
         authMod.onAuthStateChanged(state.auth, user => {
-            const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
+            const isAdmin = isAdminUser(user);
             document.getElementById("admin-login").hidden = isAdmin;
             document.getElementById("admin-panel").hidden = !isAdmin;
 
             if (user && !isAdmin) {
-                setText("admin-login-feedback", "Este panel está habilitado solo para Ignacio.");
+                setText("admin-login-feedback", "Este panel requiere una de las dos cuentas administrativas con correo verificado.");
                 setText("admin-session-feedback", "");
                 cleanupSubscriptions();
                 // No cerrar la sesión de un visitante sin permisos.

@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.1.1";
+const VERSION_CACHE = "2.1.2";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";

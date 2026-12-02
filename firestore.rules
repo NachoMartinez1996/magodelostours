@@ -7,7 +7,12 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return signedIn() && request.auth.token.email == "ignaciomartinez21@hotmail.com";
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          "ignaciomartinez21@hotmail.com",
+          "ignacioarielmartinez1996@gmail.com"
+        ];
     }
 
     function isOwner(uid) {

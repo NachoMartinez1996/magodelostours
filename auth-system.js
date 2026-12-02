@@ -2,7 +2,7 @@
  * Sistema de usuarios — auth, perfil, reservas y reseñas sincronizadas.
  */
 
-import { ADMIN_EMAIL } from "./firebase-config.js";
+import { isAdminUser } from "./firebase-config.js";
 
 export function initAuthSystem(deps) {
     const {
@@ -529,7 +529,9 @@ export function initAuthSystem(deps) {
     function updateAuthUI(user) {
         const isLoggedIn = Boolean(user);
         const adminLink = document.getElementById("admin-profile-link");
-        if (adminLink) adminLink.hidden = user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase();
+        if (adminLink) adminLink.hidden = !isAdminUser(user);
+        const roleLabel = document.getElementById("profile-role-label");
+        if (roleLabel) roleLabel.textContent = isAdminUser(user) ? "Administrador" : "Explorador rosarino";
 
         if (els.guest) els.guest.hidden = isLoggedIn;
         if (els.dashboard) els.dashboard.hidden = !isLoggedIn;

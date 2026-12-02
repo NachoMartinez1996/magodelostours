@@ -29,3 +29,6 @@ Cancelaciones y reprogramaciones administrativas transaccionales. Señas histór
 - `node tests/browser-smoke.mjs`: prueba local de navegador (requiere Playwright y Python; bloquea Firebase real).
 - `python tools/optimize-photos.py`: informe de compresión (Pillow). Añadir `--apply` para reemplazar fotografías únicamente si disminuye su tamaño, conservando las rutas. El script no se ha ejecutado sobre las fotos todavía.
 - `docs/FIREBASE-Y-PAGOS.md`: diagnóstico y preparación de pagos seguros.
+
+## 2.1.2
+Dos cuentas administrativas autorizadas en firebase-config.js y firestore.rules; ambas requieren correo verificado. Publicar las reglas en Firebase Console tras el despliegue.

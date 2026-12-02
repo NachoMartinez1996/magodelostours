@@ -1,4 +1,7 @@
-export const ADMIN_EMAIL = "ignaciomartinez21@hotmail.com";
+export const ADMIN_EMAILS = Object.freeze(["ignaciomartinez21@hotmail.com", "ignacioarielmartinez1996@gmail.com"]);
+export function isAdminUser(user) {
+    return user?.emailVerified === true && ADMIN_EMAILS.includes(user.email || "");
+}
 
 export const firebaseConfig = {
     apiKey: "AIzaSyDfDuDE9D-Pw2_XkV1IiSxbqo9U7Gcgphs",
