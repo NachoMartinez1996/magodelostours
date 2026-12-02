@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#0b5ea8">
-    <title>Panel de Ignacio | El Mago de los Tours</title>
+    <meta name="robots" content="noindex">
+    <title>Gestión | El Mago de los Tours</title>
     <link rel="icon" href="Favicon/favicon.ico" sizes="any">
     <link rel="icon" type="image/png" sizes="32x32" href="Favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
@@ -16,8 +17,8 @@
         <a class="brand-mark" href="index.html" aria-label="Volver a El Mago de los Tours">
             <img src="Logos/LogoGemini.png" alt="">
             <span>
-                <strong>Panel de Ignacio</strong>
-                <small>Agenda y comunidad</small>
+                <strong>El Mago de los Tours</strong>
+                <small>Panel de gestión</small>
             </span>
         </a>
         <nav class="site-nav" aria-label="Navegación del panel">
@@ -27,53 +28,23 @@
     </header>
 
     <main>
-        <section class="site-section split-section" id="admin-login">
-            <div class="section-copy">
-                <p class="site-eyebrow">Acceso privado</p>
-                <h1>Modificar agenda</h1>
-                <p>
-                    Ingresá con el usuario autorizado para publicar horarios, cupos,
-                    datos de seña, reseñas y solicitudes de recorridos.
-                </p>
-            </div>
-            <form class="booking-form" id="admin-login-form">
-                <label>
-                    Email
-                    <input id="admin-email" type="email" autocomplete="email" value="ignaciomartinez21@hotmail.com" required>
-                </label>
-                <label class="input-with-icon">
-                    Contraseña
-                    <div class="input-with-icon__wrap">
-                        <input id="admin-password" type="password" autocomplete="current-password" required>
-                        <button type="button" class="password-toggle-btn" data-toggle-password="admin-password" aria-pressed="false" aria-label="Mostrar contraseña">
-                            <svg class="eye-closed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M1 1l22 22"></path>
-                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-5 0-9.27-3.11-11-8 1.2-3.01 3.66-5.42 6.53-6.66"></path>
-                                <path d="M9.88 9.88A3 3 0 0 0 14.12 14.12"></path>
-                            </svg>
-                            <svg class="eye-open" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                            </svg>
-                        </button>
-                    </div>
-                </label>
-                <button class="site-button" type="submit">Ingresar</button>
-                <button class="site-button site-button--small site-button--light" id="admin-reset-password" type="button">Crear o recuperar contrase&ntilde;a</button>
-                <p class="form-hint">Usuario admin: ignaciomartinez21@hotmail.com. La contrase&ntilde;a se configura desde Firebase Auth.</p>
-                <p class="form-feedback" id="admin-login-feedback" aria-live="polite"></p>
-            </form>
+        <section class="site-section admin-access" id="admin-login">
+            <p class="site-eyebrow">Área de gestión</p>
+            <h1>Panel de gestión</h1>
+            <p id="admin-login-feedback" aria-live="polite">Comprobando tu sesión…</p>
+            <a class="site-button" href="index.html#perfil">Ir a mi cuenta</a>
         </section>
 
         <section class="site-section admin-panel" id="admin-panel" hidden>
             <div class="section-heading section-heading--centered">
-                <p class="site-eyebrow">Solo Ignacio</p>
-                <h2>Panel de actualización</h2>
+                <p class="site-eyebrow">Área privada</p>
+                <h1>Gestioná tus experiencias</h1>
                 <button class="site-button site-button--small site-button--light" id="admin-logout" type="button">Cerrar sesión</button>
                 <p class="form-feedback" id="admin-session-feedback" aria-live="polite"></p>
             </div>
 
-            <div class="admin-grid">
+            <nav class="admin-nav" aria-label="Secciones de gestión"><button type="button" data-admin-view="reservas" aria-pressed="true">Reservas</button><button type="button" data-admin-view="agenda" aria-pressed="false">Agenda</button><button type="button" data-admin-view="pagos" aria-pressed="false">Pagos</button><button type="button" data-admin-view="comunidad" aria-pressed="false">Comunidad</button><button type="button" data-admin-view="usuarios" aria-pressed="false">Usuarios</button></nav>
+            <div class="admin-grid" data-admin-section="agenda" hidden>
                 <form class="booking-form" id="agenda-form">
                     <p class="site-eyebrow">Agenda</p>
                     <h3>Nueva salida</h3>
@@ -133,6 +104,8 @@
                     <p class="form-feedback" id="csv-feedback" aria-live="polite"></p>
                 </form>
 
+                </div>
+            <div class="admin-grid" data-admin-section="pagos" hidden>
                 <form class="booking-form" id="payment-form">
                     <p class="site-eyebrow">Seña</p>
                     <h3>Datos de pago</h3>
@@ -153,27 +126,28 @@
                 </form>
             </div>
 
-            <section class="admin-section">
+            <section class="admin-section" data-admin-section="agenda" hidden>
                 <h2>Salidas publicadas</h2>
                 <div class="admin-list" id="admin-agenda-list"></div>
             </section>
 
-            <section class="admin-section">
+            <section class="admin-section" data-admin-section="comunidad" hidden>
                 <h2>Reseñas pendientes</h2>
                 <div class="admin-list" id="admin-reviews-list"></div>
             </section>
 
-            <section class="admin-section">
+            <section class="admin-section" data-admin-section="comunidad" hidden>
                 <h2>Sugerencias de recorridos</h2>
                 <div class="admin-list" id="admin-suggestions-list"></div>
             </section>
 
-            <section class="admin-section">
+            <section class="admin-section" data-admin-section="reservas">
                 <h2>Reservas e inscripciones</h2>
+                <p>Verificá el comprobante antes de registrar la seña. Solo entonces se confirman los lugares de una salida programada.</p>
                 <div class="admin-list" id="admin-registrations-list"></div>
             </section>
 
-            <section class="admin-section">
+            <section class="admin-section" data-admin-section="usuarios" hidden>
                 <h2>Usuarios registrados</h2>
                 <div class="admin-list" id="admin-users-list"></div>
             </section>

@@ -1,4 +1,5 @@
 import { ADMIN_EMAIL, firebaseConfig } from "./firebase-config.js";
+import { confirmManualDeposit } from "./payment-service.js";
 
 const FIREBASE_VERSION = "12.14.0";
 
@@ -38,7 +39,7 @@ async function initAdmin() {
                 setText("admin-login-feedback", "Este panel está habilitado solo para Ignacio.");
                 setText("admin-session-feedback", "");
                 cleanupSubscriptions();
-                authMod.signOut(state.auth);
+                // No cerrar la sesión de un visitante sin permisos.
             }
 
             if (isAdmin) {
@@ -49,6 +50,7 @@ async function initAdmin() {
             }
 
             if (!user) {
+                setText("admin-login-feedback", "Iniciá sesión desde Mi cuenta para acceder a la gestión.");
                 setText("admin-session-feedback", "");
                 cleanupSubscriptions();
             }
@@ -59,47 +61,12 @@ async function initAdmin() {
 }
 
 function bindAdminEvents() {
-    initPasswordToggles();
-
-    const adminEmailInput = document.getElementById("admin-email");
-    if (adminEmailInput && !adminEmailInput.value) {
-        adminEmailInput.value = ADMIN_EMAIL;
-    }
-
-    document.getElementById("admin-login-form")?.addEventListener("submit", async event => {
-        event.preventDefault();
-        const email = normalizeEmail(getValue("admin-email"));
-        const password = getValue("admin-password");
-
-        if (!email || !password) {
-            setText("admin-login-feedback", "Completá email y contraseña.");
-            return;
-        }
-
-        setText("admin-login-feedback", "Ingresando...");
-
-        try {
-            await state.authFns.signInWithEmailAndPassword(
-                state.auth,
-                email,
-                password
-            );
-        } catch (error) {
-            setText("admin-login-feedback", getFirebaseMessage(error));
-        }
+    document.querySelectorAll("[data-admin-view]").forEach(button => {
+        button.addEventListener("click", () => {
+            document.querySelectorAll("[data-admin-view]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+            document.querySelectorAll("[data-admin-section]").forEach(section => { section.hidden = section.dataset.adminSection !== button.dataset.adminView; });
+        });
     });
-
-    document.getElementById("admin-reset-password")?.addEventListener("click", async () => {
-        const email = normalizeEmail(getValue("admin-email")) || ADMIN_EMAIL;
-
-        try {
-            await state.authFns.sendPasswordResetEmail(state.auth, email);
-            setText("admin-login-feedback", `Te envi\u00e9 un mail para crear o recuperar la contrase\u00f1a de ${email}.`);
-        } catch (error) {
-            setText("admin-login-feedback", getFirebaseMessage(error));
-        }
-    });
-
     document.getElementById("admin-logout")?.addEventListener("click", () => {
         state.authFns.signOut(state.auth);
     });
@@ -396,14 +363,17 @@ function subscribeRegistrations() {
                 <span>Punto interno: ${escapeHtml(data.meeting || "a confirmar")}</span>
                 <em>${escapeHtml(data.status || "pending")}${data.uid ? " · con cuenta" : ""}</em>
             `);
-            card.appendChild(actionButton("Confirmar", () => runAdminAction(
-                () => updateDoc(doc(state.db, "registrations", item.id), { status: "confirmed" }),
-                "Inscripción confirmada."
-            )));
-            card.appendChild(actionButton("Seña recibida", () => runAdminAction(
-                () => updateDoc(doc(state.db, "registrations", item.id), { deposit: "received" }),
-                "Seña registrada."
-            )));
+            if (data.deposit === "received") {
+                const badge = document.createElement("span");
+                badge.className = "deposit-received";
+                badge.textContent = "Seña recibida";
+                card.appendChild(badge);
+            } else if (data.status !== "cancelled") {
+                card.appendChild(actionButton("Registrar seña recibida", () => runAdminAction(
+                    () => confirmManualDeposit(state, item.id),
+                    "Seña registrada. Reserva confirmada y cupos actualizados cuando corresponde."
+                )));
+            }
             container.appendChild(card);
         });
     }, error => handleAdminSnapshotError("admin-registrations-list", "No se pudieron leer las inscripciones.", error));
@@ -561,5 +531,5 @@ function getFirestoreMessage(error, fallback) {
     if (code.includes("failed-precondition")) return "Firebase necesita un índice para esta consulta o tiene una condición pendiente.";
     if (code.includes("unavailable")) return "Firebase no está disponible ahora. Probá de nuevo en unos minutos.";
     if (code.includes("not-found")) return "Ese registro ya no existe.";
-    return fallback;
+    return error?.message && ["La salida ya no existe.", "No quedan suficientes cupos.", "Cantidad de personas inválida.", "Los cupos de la salida son inválidos.", "La reserva está cancelada.", "La reserva ya no existe."].includes(error.message) ? error.message : fallback;
 }

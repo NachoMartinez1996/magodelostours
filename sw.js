@@ -1,4 +1,4 @@
-const VERSION_CACHE = "1.9.01";
+const VERSION_CACHE = "2.0.0";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -15,6 +15,7 @@ const shellFiles = [
     "./site.js",
     "./auth-system.js",
     "./admin.js",
+    "./payment-service.js",
     "./firebase-config.js",
     "./manifest.json",
     "./share-qr.svg",
@@ -25,6 +26,7 @@ const shellFiles = [
     "./Favicon/android-icon-192x192.png",
     "./Favicon/android-icon-512x512.png",
     "./Logos/LogoGemini.png",
+    "./Memoria/castagnino.jpg", "./Memoria/catedral.jpg", "./Memoria/escarapela.png", "./Memoria/estevez.jpg", "./Memoria/helado.jpg", "./Memoria/independencia.jpg", "./Memoria/monumento.jpg", "./Memoria/puente.jpg", "./Memoria/urquiza.jpg", "./Memoria/gigante.png", "./Memoria/coloso.jpg", "./Memoria/elcirculo.png",
     "./Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg"
 ];
 
@@ -99,6 +101,7 @@ function getNavigationShellKey(request) {
     const url = new URL(request.url);
     const path = url.pathname.toLowerCase();
 
+    if (path.endsWith("/admin.html")) return "./admin.html";
     if (path.endsWith("/juegos.html")) {
         return GAME_SHELL;
     }
@@ -207,7 +210,8 @@ self.addEventListener("activate", event => {
 self.addEventListener("fetch", event => {
     const { request } = event;
 
-    if (request.method !== "GET" || !isHttpRequest(request)) {
+    const url = new URL(request.url);
+    if (request.method !== "GET" || !isHttpRequest(request) || url.origin !== self.location.origin || !url.href.startsWith(self.registration.scope)) {
         return;
     }
 

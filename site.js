@@ -1,7 +1,7 @@
 import { fallbackAgenda, fallbackReviews, firebaseConfig } from "./firebase-config.js";
 import { initAuthSystem, saveRegistrationToCloud } from "./auth-system.js";
 
-const WHATSAPP_PHONE = "543413504208";
+const WHATSAPP_PHONE = "5493413504208";
 const FIREBASE_VERSION = "12.14.0";
 const SHARE_URL = "https://nachomartinez1996.github.io/magodelostours/";
 const PRICE_BY_DURATION = {
@@ -26,6 +26,7 @@ let authUI = null;
 // Map of tour title -> { description, duration }
 let toursMap = {};
 let pendingBooking = null;
+let currentProfile = null;
 
 initViews();
 initPwaInstallPrompt();
@@ -47,7 +48,9 @@ function initViews() {
         });
 
         links.forEach(link => {
-            link.classList.toggle("is-active", link.dataset.viewLink === target.dataset.view);
+            const active = link.dataset.viewLink === target.dataset.view;
+            link.classList.toggle("is-active", active);
+            if (link.closest("nav")) { if (active) link.setAttribute("aria-current", "page"); else link.removeAttribute("aria-current"); }
         });
 
         document.body.dataset.currentView = target.dataset.view;
@@ -405,6 +408,14 @@ function closeBookingModal() {
 
 function resetBookingContext() {
     document.getElementById("booking-form")?.reset();
+    if (state.user) autofillFromProfile(state.user, currentProfile);
+    const durationOptions = document.getElementById("booking-duration");
+    if (durationOptions) {
+        for (const option of [...durationOptions.options]) {
+            if (option.value && !PRICE_BY_DURATION[option.value]) option.remove();
+            else if (PRICE_BY_DURATION[option.value]) { option.text = option.value; option.dataset.price = "$" + PRICE_BY_DURATION[option.value].ars + " ARS"; }
+        }
+    }
     const fields = document.getElementById("booking-fields");
     if (fields) fields.hidden = true;
     const description = document.getElementById("booking-tour-description");
@@ -1139,6 +1150,9 @@ async function handleReviewSubmit(event) {
 }
 
 function autofillFromProfile(user, profile) {
+    if (!user) currentProfile = null;
+    else if (profile) currentProfile = profile;
+    profile = currentProfile;
     const setInputValue = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.value = val ?? "";
@@ -1162,8 +1176,10 @@ function subscribeAgenda() {
     const agendaQuery = query(collection(state.db, "agenda"), where("published", "==", true));
 
     onSnapshot(agendaQuery, snapshot => {
+        const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
         const items = snapshot.docs
             .map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(item => !/^\d{4}-\d{2}-\d{2}$/.test(item.date || "") || item.date >= today)
             .sort(compareAgendaItems);
         renderAgenda(items.length ? items : fallbackAgenda);
     }, error => {
@@ -1216,7 +1232,7 @@ function renderAgenda(items) {
             <span>${escapeHtml(formatAgendaDate(item.date))} · ${escapeHtml(item.time || "Horario a confirmar")}</span>
             <span>${escapeHtml(item.duration || "Duración a completar")} · ${escapeHtml(item.price || "Precio según duración")}</span>
             <em>${escapeHtml(item.spots || capacityLabel(item) || "Cupos a confirmar")}</em>
-            ${item.id ? `<button class="site-button site-button--small" type="button" data-select-agenda="${escapeHtml(item.id)}" data-agenda-tour="${escapeHtml(item.tour || "")}" data-agenda-date="${escapeHtml(item.date || "")}" data-agenda-time="${escapeHtml(item.time || "")}" data-agenda-duration="${escapeHtml(item.duration || "")}" data-agenda-price="${escapeHtml(item.price || "")}" data-agenda-meeting="${escapeHtml(item.meeting || "")}">Sumarme a esta salida</button>` : ""}
+            ${item.id && !(Number(item.capacity) > 0 && Number(item.booked || 0) >= Number(item.capacity)) ? `<button class="site-button site-button--small" type="button" data-select-agenda="${escapeHtml(item.id)}" data-agenda-tour="${escapeHtml(item.tour || "")}" data-agenda-date="${escapeHtml(item.date || "")}" data-agenda-time="${escapeHtml(item.time || "")}" data-agenda-duration="${escapeHtml(item.duration || "")}" data-agenda-price="${escapeHtml(item.price || "")}" data-agenda-meeting="${escapeHtml(item.meeting || "")}">Sumarme a esta salida</button>` : ""}
         </article>
     `).join("");
 

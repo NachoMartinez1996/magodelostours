@@ -350,7 +350,7 @@ function updateGamesHeaderUI() {
     if (!nameEl || !actionBtn) return;
 
     let user = gamesState.user;
-    if (!user) {
+    if (!user && !gamesState.firebaseReady) {
         try { user = JSON.parse(localStorage.getItem('authUser') || 'null'); } catch (e) { user = null; }
     }
 
@@ -467,8 +467,7 @@ async function addScoreLocal(game, scoreValue, details = {}) {
     const entry = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2,8),
         uid: user.uid || null,
-        name: user.displayName || user.email || 'Jugador',
-        email: user.email || null,
+        name: (user.displayName || 'Jugador').slice(0, 80),
         score: Number(scoreValue) || 0,
         details: details || {},
         when: new Date().toISOString()
@@ -492,8 +491,7 @@ async function addScore(game, scoreValue, details = {}) {
                 const colName = game === 'memory' ? 'leaderboard_memory' : 'leaderboard_challenge';
                 await gamesState.firestore.addDoc(gamesState.firestore.collection(gamesState.db, colName), {
                     uid: gamesState.user.uid,
-                    name: gamesState.user.displayName || gamesState.user.email || 'Jugador',
-                    email: gamesState.user.email || null,
+                    name: (gamesState.user.displayName || 'Jugador').slice(0, 80),
                     score: Number(scoreValue) || 0,
                     details: details || {},
                     when: gamesState.firestore.serverTimestamp()
@@ -733,7 +731,7 @@ async function isOfflineReady() {
 
     const cache = await caches.open(shellCacheName);
     const cachedFiles = await Promise.all(
-        OFFLINE_REQUIRED_FILES.map(file => cache.match(file, { ignoreSearch: true }))
+        [...OFFLINE_REQUIRED_FILES, ...memoryData.map(item => "./" + item.imagen)].map(file => cache.match(file, { ignoreSearch: true }))
     );
 
     return cachedFiles.every(Boolean);

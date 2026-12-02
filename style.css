@@ -2839,3 +2839,50 @@ body.tour-site {
         display: none;
     }
 }
+
+/* 2.0 — shared editorial identity and compact management workspace */
+:root{--bg-cream:#f6f5f1;--bg-soft:#faf9f6;--ink:#162b38;--ink-muted:#52616c;--brand-blue:#165777;--brand-blue-deep:#123747;--brand-gold:#af7924;--surface:#fff;--border:#dce2e3;--shadow:0 6px 22px rgba(18,55,71,.08)}
+body.tour-site{background:#f6f5f1;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+body.tour-site::before{display:none}
+[hidden]{display:none!important}
+.site-header,.admin-site .site-header{position:sticky;top:0;width:100%;margin:0;padding:14px max(20px,calc((100% - 1280px)/2));min-height:76px;border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;background:#fff;backdrop-filter:none;display:flex;flex-wrap:wrap;gap:10px 18px}
+.brand-mark{margin-right:auto;flex:0 1 auto}
+.brand-mark img,.site-footer img{box-shadow:none;border-radius:8px}
+.brand-mark strong{font-size:1.12rem}
+.brand-mark small{letter-spacing:.04em;font-size:.68rem}
+.site-nav{gap:2px;justify-content:flex-start}
+.site-nav a{padding:9px 10px;border-radius:6px;font-size:.85rem;white-space:nowrap}
+.site-nav a.is-active,.site-nav a[aria-current=page]{background:#eaf1f2;color:#123747}
+.site-button,.primary-button,.secondary-button,.ghost-button{border-radius:8px;box-shadow:none}
+.site-button,.primary-button{background:#165777}
+.site-button--light,.secondary-button{background:#fff;color:#165777;border:1px solid #b8c9cf}
+.site-button--ghost{background:transparent;color:white;border:1px solid #fff}
+.tour-hero{min-height:520px;width:min(1240px,calc(100% - 40px));margin:24px auto 0;border-radius:14px;box-shadow:none;background:linear-gradient(90deg,rgba(12,36,48,.96),rgba(12,36,48,.75) 53%,rgba(12,36,48,.22)),url("Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg") center 42%/cover}
+.tour-hero::after{display:none}
+.tour-hero h1{max-width:15ch;font-size:clamp(2.8rem,5.8vw,5.2rem);line-height:1.05;letter-spacing:-.035em}
+.tour-hero__subtitle,.tour-hero .site-eyebrow{color:#f4d6a0}
+.quick-strip{width:min(1180px,calc(100% - 40px));border-radius:12px;box-shadow:var(--shadow)}
+.site-section{padding-top:38px;scroll-margin-top:110px}
+.site-section h2{line-height:1.12}
+.site-section .site-eyebrow,.admin-site .site-eyebrow{color:#835811}
+.tour-card,.booking-form,.share-card,.portrait-frame,.agenda-card,.review-card,.admin-card,.deposit-card,.hero,.view,.mode-card{border-radius:12px;box-shadow:var(--shadow);backdrop-filter:none;background:#fff}
+.tour-card img{aspect-ratio:16/10;object-fit:cover}
+.discovery-banner{display:flex;align-items:center;justify-content:space-between;gap:24px;background:#e9f0f1;border:1px solid #d5e0e3;padding:28px;margin-top:32px;border-radius:12px}
+.discovery-banner p{max-width:60ch}
+.site-footer{border-radius:0;box-shadow:none}
+.games-site .app-shell{padding-top:24px}
+.games-site .hero::after{display:none}
+.admin-site .admin-access{max-width:640px;margin:60px auto;padding:30px;background:#fff;border:1px solid var(--border);border-radius:12px}
+.admin-site .admin-panel{padding-top:28px}
+.admin-panel .section-heading h1{font-size:clamp(1.8rem,4vw,2.8rem);margin:8px 0 16px}
+.admin-nav{display:flex;flex-wrap:wrap;gap:6px;padding:8px;background:#fff;border:1px solid var(--border);border-radius:10px;margin:20px 0}
+.admin-nav button{font:inherit;font-weight:650;color:var(--ink);background:transparent;border:0;border-radius:6px;padding:12px 16px;cursor:pointer}
+.admin-nav button[aria-pressed=true]{background:#165777;color:#fff}
+.admin-section h2{font-size:1.55rem}
+.admin-section .admin-list{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.admin-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.deposit-received{font-weight:700;color:#24643a}
+:where(a,button,input,select,textarea):focus-visible{outline:3px solid #af7924;outline-offset:3px}
+@media(max-width:900px){.site-header,.admin-site .site-header{padding:10px 16px;gap:10px}.site-header .site-nav{order:5;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:4px}.site-header>.site-button{width:auto}.site-nav a{flex:0 0 auto}.tour-hero{min-height:470px}.site-section{scroll-margin-top:130px}}
+@media(max-width:560px){.site-header .brand-mark strong{font-size:.95rem}.site-header .brand-mark img{width:36px;height:36px;flex-basis:36px}.site-header .brand-mark small{font-size:.62rem}.site-header .site-button--small{padding:8px;min-height:36px;font-size:.78rem}.tour-hero{width:calc(100% - 24px);min-height:490px;background-position:60% center}.tour-hero__content{padding:30px 20px}.tour-hero h1{max-width:12ch;font-size:clamp(2.3rem,10vw,3.6rem)}.quick-strip{grid-template-columns:repeat(2,minmax(0,1fr));width:calc(100% - 32px)}.discovery-banner{flex-direction:column;align-items:flex-start}.admin-nav button{padding:10px 12px}.admin-site .admin-access{margin:24px 12px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

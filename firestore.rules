@@ -17,13 +17,7 @@ service cloud.firestore {
     match /agenda/{docId} {
       allow read: if resource.data.published == true || isAdmin();
       allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (
-        signedIn()
-        && request.resource.data.diff(resource.data).changedKeys().hasOnly(["booked", "spots", "updatedAt"])
-        && request.resource.data.booked is int
-        && request.resource.data.booked > resource.data.booked
-        && (!resource.data.keys().hasAny(["capacity"]) || resource.data.capacity == 0 || request.resource.data.booked <= resource.data.capacity)
-      );
+      allow update: if isAdmin();
     }
 
     match /siteConfig/{docId} {
@@ -33,7 +27,12 @@ service cloud.firestore {
 
     match /reviews/{docId} {
       allow read: if resource.data.approved == true || isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid","name","stars","text","approved","createdAt"])
+        && request.resource.data.approved == false
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
       allow update, delete: if isAdmin();
     }
 
@@ -43,7 +42,16 @@ service cloud.firestore {
     }
 
     match /registrations/{docId} {
-      allow create: if true;
+      allow create: if request.resource.data.keys().hasOnly(["name","email","phone","tour","agendaId","meeting","date","people","duration","priceLabel","pricePerPerson","priceTotal","message","source","uid","status","deposit","paymentProvider","createdAt"])
+        && request.resource.data.status == "pending" && request.resource.data.deposit == "pending"
+        && request.resource.data.get("paymentProvider","manual") == "manual"
+        && (request.resource.data.uid == null || (signedIn() && request.resource.data.uid == request.auth.uid))
+        && request.resource.data.people is int && request.resource.data.people > 0 && request.resource.data.people <= 200
+        && request.resource.data.name is string && request.resource.data.name.size() <= 120
+        && request.resource.data.email is string && request.resource.data.email.size() <= 254
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 50
+        && request.resource.data.tour is string && request.resource.data.tour.size() <= 200
+        && request.resource.data.message is string && request.resource.data.message.size() <= 4000;
       allow read: if isAdmin() || (signedIn() && resource.data.uid == request.auth.uid);
       allow update, delete: if isAdmin();
     }
@@ -56,13 +64,19 @@ service cloud.firestore {
 
     match /leaderboard_memory/{docId} {
       allow read: if true;
-      allow create: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid","name","score","details","when"])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 120;
       allow update, delete: if isAdmin();
     }
 
     match /leaderboard_challenge/{docId} {
       allow read: if true;
-      allow create: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(["uid","name","score","details","when"])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 80
+        && request.resource.data.score is int && request.resource.data.score >= 0 && request.resource.data.score <= 3;
       allow update, delete: if isAdmin();
     }
   }

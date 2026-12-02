@@ -2,6 +2,8 @@
  * Sistema de usuarios — auth, perfil, reservas y reseñas sincronizadas.
  */
 
+import { ADMIN_EMAIL } from "./firebase-config.js";
+
 export function initAuthSystem(deps) {
     const {
         getState,
@@ -439,7 +441,7 @@ export function initAuthSystem(deps) {
     function statusLabel(status) {
         if (status === "confirmed") return "Confirmada";
         if (status === "cancelled") return "Cancelada";
-        return "Pendiente";
+        return "Pendiente de seña";
     }
 
     function initials(name, email) {
@@ -532,6 +534,8 @@ export function initAuthSystem(deps) {
 
     function updateAuthUI(user) {
         const isLoggedIn = Boolean(user);
+        const adminLink = document.getElementById("admin-profile-link");
+        if (adminLink) adminLink.hidden = user?.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase();
 
         if (els.guest) els.guest.hidden = isLoggedIn;
         if (els.dashboard) els.dashboard.hidden = !isLoggedIn;
@@ -576,6 +580,7 @@ export async function saveRegistrationToCloud(state, booking) {
             uid: booking.uid || state.user?.uid || null,
             status: "pending",
             deposit: "pending",
+            paymentProvider: "manual",
             createdAt: serverTimestamp()
         });
         return docRef.id;

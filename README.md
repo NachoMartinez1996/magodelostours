@@ -1,2 +1,19 @@
-# memoriartg
-Juego de memoria sobre Rosario, Argentina.
+# El Mago de los Tours — Rosario a la Carta
+
+PWA turística y educativa de Rosario. HTML, CSS, JavaScript y Firebase. Publicación mediante GitHub Pages desde main.
+
+## Versión 2.0 — primera etapa
+- Navegación común entre portal turístico y juegos.
+- Autenticación única: el panel de gestión utiliza la sesión de Mi cuenta. La autorización real depende de las reglas de Firestore.
+- Las solicitudes no descuentan cupos. Registrar una seña manualmente confirma la reserva y actualiza cupos en una transacción, con protección contra repetición. Reservas privadas sin agenda no descuentan cupos.
+- Los documentos históricos con seña recibida no se vuelven a contar: revisar manualmente los cupos históricos.
+- payment-service.js centraliza la confirmación manual. Para una futura pasarela (Mercado Pago, PayPal u otra), usar un backend que verifique notificaciones firmadas, importe, moneda, identidad e idempotencia antes de ejecutar la transacción. Nunca confiar en una confirmación del navegador ni guardar secretos en GitHub Pages.
+- Las reglas del repositorio deben publicarse por separado en Firebase Console. GitHub Pages no publica reglas ni migra datos. Revisar los correos en documentos históricos del ranking y eliminar esos campos antes de relanzar.
+- El service worker 2.0.0 separa rutas, precarga imágenes de memoria y excluye tráfico externo; fotografías de catálogo se guardan al visitar, no se garantiza su disponibilidad completa todavía.
+
+## Verificación manual
+1. Entrar a Mi cuenta con un usuario normal y comprobar que no aparece Gestión; entrar directamente a admin.html sin perder la sesión.
+2. Entrar con la cuenta administrativa y navegar sus secciones.
+3. Crear una salida de prueba de 5 cupos; solicitar 2 lugares y verificar que sigue teniendo 5. Registrar la seña: quedan 3. Repetir: siguen 3. Probar una solicitud de 4 y comprobar rechazo.
+4. Abrir administración y volver al inicio sin conexión; comprobar que no se intercambian las páginas. Verificar ambas modalidades de juego offline.
+5. Comprobar en móvil y escritorio; medir rendimiento y ejecutar pruebas de reglas en Firebase Emulator antes de difusión pública.
