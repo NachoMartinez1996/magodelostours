@@ -412,6 +412,7 @@ function closeBookingModal() {
 }
 
 function resetBookingContext() {
+    for(const id of ["booking-confirm-email","booking-confirm-wa"]){const b=document.getElementById(id);if(b)b.disabled=false;}
     document.getElementById("booking-form")?.reset();
     if (state.user) autofillFromProfile(state.user, currentProfile);
     const durationOptions = document.getElementById("booking-duration");
@@ -651,9 +652,10 @@ async function submitPendingBooking() {
 
 async function confirmReservationByEmail() {
     if (!pendingBooking) return;
+    const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
     try {
         await saveReservationLocal(pendingBooking);
-        await saveRegistrationToCloud(state, pendingBooking);
+        if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
     } catch (e) {
         console.warn('No se pudo guardar localmente antes de enviar por e-mail', e);
     }
@@ -689,9 +691,10 @@ async function confirmReservationByEmail() {
 
 async function confirmReservationByWhatsApp() {
     if (!pendingBooking) return;
+    const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
     try {
         await saveReservationLocal(pendingBooking);
-        await saveRegistrationToCloud(state, pendingBooking);
+        if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
     } catch (e) {
         console.warn('No se pudo guardar localmente antes de enviar por WhatsApp', e);
     }
@@ -892,7 +895,7 @@ function parsePriceNumber(str) {
         if (!str) return null;
         const m = String(str).match(/(\d[\d.,]*)/);
         if (!m) return null;
-        const num = Number(m[1].replace(/[.,]/g, ""));
+        const raw=m[1];const normalized=/,\d{1,2}$/.test(raw)?raw.replace(/\./g,"").replace(",","."):/\.\d{1,2}$/.test(raw)?raw.replace(/,/g,""):raw.replace(/[.,]/g,"");const num=Number(normalized);
         return Number.isFinite(num) ? num : null;
     }
 

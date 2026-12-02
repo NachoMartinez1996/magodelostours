@@ -1,0 +1,16 @@
+import {readFile} from "node:fs/promises";
+import assert from "node:assert/strict";
+const s=await readFile(new URL("../payment-service.js",import.meta.url),"utf8");
+const {planDeposit,planReservationChange}=await import("data:text/javascript;base64,"+Buffer.from(s).toString("base64"));
+const r={people:2,agendaId:"a",status:"confirmed",deposit:"received",capacityCounted:true},a={capacity:5,booked:3},b={capacity:5,booked:1,published:true,tour:"B"};
+assert.equal(planDeposit({...r,deposit:"pending"},a).agenda.booked,5);
+assert.equal(planDeposit(r,a),null);
+const move=planReservationChange(r,a,b,{targetId:"b"});
+assert.equal(move.oldUpdate.booked,1);assert.equal(move.targetUpdate.booked,3);
+const cancel=planReservationChange(r,a,null,{cancel:true});
+assert.equal(cancel.oldUpdate.booked,1);assert.equal(cancel.registration.status,"cancelled");
+assert.equal(planReservationChange({...r,status:"cancelled"},a,null,{cancel:true}),null);
+assert.throws(()=>planReservationChange(r,a,{...b,booked:4},{targetId:"b"}));
+assert.throws(()=>planReservationChange({...r,capacityCounted:undefined},a,null,{cancel:true}));
+const pending=planReservationChange({...r,deposit:"pending",capacityCounted:false},a,b,{targetId:"b"});assert.equal(pending.oldUpdate,null);assert.equal(pending.targetUpdate,null);
+console.log("Pruebas de reservas correctas");

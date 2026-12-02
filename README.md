@@ -20,3 +20,6 @@ PWA turística y educativa de Rosario. HTML, CSS, JavaScript y Firebase. Publica
 
 ## 2.1.0
 Catálogo y tarifas en siteConfig/catalog y siteConfig/rates; los originales sirven de respaldo hasta la primera edición. Ocultar controla visibilidad, no privacidad: el documento de catálogo es público. No guardar datos privados allí. La PWA precarga fotos originales y conserva últimas lecturas públicas. Nuevas fotos remotas no garantizan disponibilidad offline. Google necesita proveedor habilitado y dominio autorizado nachomartinez1996.github.io; no se cambió el proyecto Firebase.
+
+## 2.1.1
+Cancelaciones y reprogramaciones administrativas transaccionales. Señas históricas sin capacityCounted requieren revisión manual. No se hacen reintegros ni cobros automáticos; al reprogramar se conserva el precio previo. Ocultar salidas en vez de eliminarlas conserva referencias históricas. La edición de salidas conserva los cupos actuales. Para pedidos sin conexión se guarda una copia local; el reenvío automático sigue pendiente.

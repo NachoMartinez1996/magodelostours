@@ -2888,3 +2888,5 @@ body.tour-site::before{display:none}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 
 .version-tools{font-size:.8rem;color:var(--ink-muted)}.version-tools button{background:none;border:0;color:var(--brand-blue);text-decoration:underline;cursor:pointer;font:inherit}.version-tools p{margin:4px 0}.admin-section fieldset{border:1px solid var(--border);border-radius:8px;padding:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:10px 0}.admin-section fieldset legend{font-weight:700}#catalog-list{margin-top:20px}@media(max-width:560px){.admin-section fieldset{grid-template-columns:1fr}}
+
+.reschedule-editor{display:grid;gap:8px;width:100%}.reschedule-editor select{width:100%;padding:10px;border:1px solid var(--border);border-radius:6px;background:#fff;color:var(--ink)}

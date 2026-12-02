@@ -93,7 +93,7 @@
                             <input id="agenda-capacity" type="number" min="0" placeholder="Ej: 20">
                         </label>
                         <label>
-                            Inscriptos
+                            Inscriptos iniciales (solo nueva salida)
                             <input id="agenda-booked" type="number" min="0" value="0">
                         </label>
                     </div>
@@ -122,7 +122,7 @@
             <div class="admin-grid" data-admin-section="pagos" hidden>
                 <form class="booking-form" id="payment-form">
                     <p class="site-eyebrow">Seña</p>
-                    <h3>Datos de pago</h3>
+                    <h3>Datos de pago</h3><p>Modo actual: verificación manual. El enlace de pago externo no confirma cupos automáticamente.</p>
                     <label>
                         Texto visible
                         <textarea id="payment-details-admin" rows="4" placeholder="Alias, CVU, Mercado Pago o instrucciones."></textarea>
@@ -168,7 +168,7 @@
         </section>
     </main>
 
-    <footer class="site-footer"><p>Panel de gestión · Versión 2.1.0</p></footer>
+    <footer class="site-footer"><p>Panel de gestión · Versión 2.1.1</p></footer>
     <script type="module" src="admin.js"></script>
 </body>
 </html>

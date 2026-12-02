@@ -1,5 +1,5 @@
 import { ADMIN_EMAIL, firebaseConfig } from "./firebase-config.js";
-import { confirmManualDeposit } from "./payment-service.js";
+import { confirmManualDeposit, changeReservation } from "./payment-service.js";
 import { DEFAULT_TOURS, DEFAULT_RATES, DURATIONS, validRates, safeImage } from "./catalog-data.js";
 
 const FIREBASE_VERSION = "12.14.0";
@@ -133,6 +133,7 @@ async function handleAgendaSubmit(event) {
         updatedAt: serverTimestamp()
     };
 
+    if(!Number.isSafeInteger(capacity)||capacity<0||!Number.isSafeInteger(booked)||booked<0||(capacity>0&&booked>capacity)){setText("agenda-feedback","Revisá capacidad e inscriptos.");return;}
     if (!payload.tour) {
         setText("agenda-feedback", "El recorrido es obligatorio.");
         return;
@@ -142,7 +143,7 @@ async function handleAgendaSubmit(event) {
 
     try {
         if (id) {
-            await updateDoc(doc(state.db, "agenda", id), payload);
+            await state.firestore.runTransaction(state.db,async tx=>{const ref=doc(state.db,"agenda",id),snap=await tx.get(ref);if(!snap.exists())throw Error("La salida ya no existe.");const actual=Number(snap.data().booked||0);if(capacity>0&&actual>capacity)throw Error("La capacidad no puede ser inferior a los cupos confirmados.");tx.update(ref,{...payload,booked:actual,spots:capacity?Math.max(0,capacity-actual)+" lugares disponibles":"Cupos a confirmar"});});
         } else {
             await addDoc(collection(state.db, "agenda"), {
                 ...payload,
@@ -261,6 +262,7 @@ function subscribeAgenda() {
     const agendaQuery = query(collection(state.db, "agenda"), orderBy("date", "asc"));
 
     return onSnapshot(agendaQuery, snapshot => {
+        state.agendaItems=snapshot.docs.map(d=>({id:d.id,...d.data()}));
         const container = document.getElementById("admin-agenda-list");
         container.innerHTML = "";
 
@@ -280,10 +282,7 @@ function subscribeAgenda() {
                 <em>${data.published === false ? "Oculta" : "Publicada"} · ${escapeHtml(data.spots || "Cupos a confirmar")}</em>
             `);
             card.appendChild(actionButton("Editar", () => fillAgendaForm(item.id, data)));
-            card.appendChild(actionButton("Eliminar", () => runAdminAction(
-                () => deleteDoc(doc(state.db, "agenda", item.id)),
-                "Salida eliminada."
-            )));
+            card.appendChild(actionButton(data.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>state.firestore.updateDoc(doc(state.db,"agenda",item.id),{published:data.published===false}),"Visibilidad actualizada.")));
             container.appendChild(card);
         });
         setText("admin-session-feedback", `Sesión iniciada. ${snapshot.size} salida(s) cargada(s).`);
@@ -387,6 +386,16 @@ function subscribeRegistrations() {
                     () => confirmManualDeposit(state, item.id),
                     "Seña registrada. Reserva confirmada y cupos actualizados cuando corresponde."
                 )));
+            }
+            if(data.status!=="cancelled"){
+                card.appendChild(actionButton("Cancelar reserva",()=>{if(confirm("¿Cancelar esta reserva? Se liberarán los cupos contabilizados. No hay reintegro automático."))runAdminAction(()=>changeReservation(state,item.id,{cancel:true}),"Reserva cancelada.");}));
+                card.appendChild(actionButton("Reprogramar",()=>{
+                    if(card.querySelector(".reschedule-editor"))return;
+                    const wrap=document.createElement("div");wrap.className="reschedule-editor";const select=document.createElement("select");select.setAttribute("aria-label","Nueva salida");const placeholder=new Option("Elegí otra salida","");placeholder.disabled=true;placeholder.selected=true;select.add(placeholder);
+                    const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());
+                    for(const a of state.agendaItems||[]){if(a.id!==data.agendaId&&a.published!==false&&a.date>=today)select.add(new Option([a.tour,a.date,a.time].filter(Boolean).join(" · "),a.id));}
+                    wrap.append(select,actionButton("Guardar cambio",()=>{if(select.value&&confirm("¿Mover la reserva? El importe anterior se conserva; coordiná cualquier diferencia manualmente."))runAdminAction(()=>changeReservation(state,item.id,{targetId:select.value}),"Reserva reprogramada.");}),actionButton("Cerrar",()=>wrap.remove()));card.append(wrap);
+                }));
             }
             container.appendChild(card);
         });
@@ -545,5 +554,5 @@ function getFirestoreMessage(error, fallback) {
     if (code.includes("failed-precondition")) return "Firebase necesita un índice para esta consulta o tiene una condición pendiente.";
     if (code.includes("unavailable")) return "Firebase no está disponible ahora. Probá de nuevo en unos minutos.";
     if (code.includes("not-found")) return "Ese registro ya no existe.";
-    return error?.message && ["La salida ya no existe.", "No quedan suficientes cupos.", "Cantidad de personas inválida.", "Los cupos de la salida son inválidos.", "La reserva está cancelada.", "La reserva ya no existe."].includes(error.message) ? error.message : fallback;
+    return error?.message && !code ? error.message : fallback;
 }
