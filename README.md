@@ -23,3 +23,9 @@ Catálogo y tarifas en siteConfig/catalog y siteConfig/rates; los originales sir
 
 ## 2.1.1
 Cancelaciones y reprogramaciones administrativas transaccionales. Señas históricas sin capacityCounted requieren revisión manual. No se hacen reintegros ni cobros automáticos; al reprogramar se conserva el precio previo. Ocultar salidas en vez de eliminarlas conserva referencias históricas. La edición de salidas conserva los cupos actuales. Para pedidos sin conexión se guarda una copia local; el reenvío automático sigue pendiente.
+
+### Herramientas de calidad
+- `node tests/reservations.mjs`: pruebas de reglas de negocio.
+- `node tests/browser-smoke.mjs`: prueba local de navegador (requiere Playwright y Python; bloquea Firebase real).
+- `python tools/optimize-photos.py`: informe de compresión (Pillow). Añadir `--apply` para reemplazar fotografías únicamente si disminuye su tamaño, conservando las rutas. El script no se ha ejecutado sobre las fotos todavía.
+- `docs/FIREBASE-Y-PAGOS.md`: diagnóstico y preparación de pagos seguros.
