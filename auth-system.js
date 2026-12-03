@@ -400,7 +400,7 @@ export function initAuthSystem(deps) {
         if (!els.bookingsList) return;
         if (!items.length) {
             els.bookingsList.innerHTML = `<article class="profile-empty-card"><p>Todavía no tenés reservas sincronizadas. Cuando confirmes una salida estando logueado, aparecerá acá.</p></article>`;
-            mountList(els.bookingsList,{filters:{status:"Estado"},size:6,mobileSize:3});return;
+            mountList(els.bookingsList,{selector:".profile-booking-card",filters:{status:"Estado"},size:6,mobileSize:3});return;
         }
 
         els.bookingsList.innerHTML = items.map(item => `
@@ -413,14 +413,14 @@ export function initAuthSystem(deps) {
                 <span>${escapeHtml(item.duration || "")}${item.priceLabel ? ` · ${escapeHtml(item.priceLabel)}` : ""}</span>
                 ${item.deposit === "received" ? '<em class="profile-deposit-ok">Seña recibida</em>' : ""}
             </article>
-         `).join("");[...els.bookingsList.children].forEach((n,i)=>n.dataset.status=reservationStatus(items[i]));mountList(els.bookingsList,{filters:{status:"Estado"},size:6,mobileSize:3});
+         `).join("");[...els.bookingsList.children].forEach((n,i)=>n.dataset.status=reservationStatus(items[i]));mountList(els.bookingsList,{selector:".profile-booking-card",filters:{status:"Estado"},size:6,mobileSize:3});
     }
 
     function renderUserReviews(items) {
         if (!els.reviewsList) return;
         if (!items.length) {
             els.reviewsList.innerHTML = `<article class="profile-empty-card"><p>No dejaste reseñas todavía. Visitá la sección Comunidad para contar tu experiencia.</p></article>`;
-            mountList(els.reviewsList,{filters:{status:"Estado"},size:6,mobileSize:3});return;
+            mountList(els.reviewsList,{selector:".profile-review-card",filters:{status:"Estado"},size:6,mobileSize:3});return;
         }
 
         els.reviewsList.innerHTML = items.map(item => `
@@ -431,7 +431,7 @@ export function initAuthSystem(deps) {
                 </div>
                 <p>${escapeHtml(item.text || "")}</p>
             </article>
-         `).join("");[...els.reviewsList.children].forEach((n,i)=>n.dataset.status=items[i].approved?"Publicada":"En revisión");mountList(els.reviewsList,{filters:{status:"Estado"},size:6,mobileSize:3});
+         `).join("");[...els.reviewsList.children].forEach((n,i)=>n.dataset.status=items[i].approved?"Publicada":"En revisión");mountList(els.reviewsList,{selector:".profile-review-card",filters:{status:"Estado"},size:6,mobileSize:3});
     }
 
     function statusLabel(status) {

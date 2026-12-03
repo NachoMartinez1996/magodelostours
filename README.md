@@ -35,3 +35,6 @@ Dos cuentas administrativas autorizadas en firebase-config.js y firestore.rules;
 
 ## 2.2.0 — Navegación compacta
 Reservas, catálogo, agenda, reseñas, sugerencias y usuarios administrativos: búsqueda, filtros, paginación (8 escritorio/4 móvil) y fichas plegables. Formularios plegables, selector móvil. Catálogo, agenda, reseñas, galería, reservas locales y perfil público paginados. Filtros locales sobre snapshots existentes; no son paginación de Firestore. No cambia lógica de reservas ni permisos. Se limpia el estado de listas privadas al cerrar sesión.
+
+## 2.2.1
+Filtros secundarios plegables y búsqueda siempre visible; fichas administrativas con fecha y estado, una sola abierta por listado, conservación de ficha abierta si se actualiza el snapshot. Pruebas de navegador con datos ficticios y sin conexión a Firebase real en tests/compact-browser.mjs.
