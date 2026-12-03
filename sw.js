@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.2";
+const VERSION_CACHE = "2.2.3";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -13,7 +13,8 @@ const shellFiles = [
     "./style.css",
     "./script.js",
     "./site.js",
-    "./pwa-update.js?v=1",
+    "./pwa-update.js?v=2",
+    "./pwa-dialogs.js?v=1",
     "./auth-system.js",
     "./admin.js",
     "./payment-service.js",
