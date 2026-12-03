@@ -43,10 +43,10 @@
                 <p class="form-feedback" id="admin-session-feedback" aria-live="polite"></p>
             </div>
 
-            <nav class="admin-nav" aria-label="Secciones de gestión"><button type="button" data-admin-view="reservas" aria-pressed="true">Reservas</button><button type="button" data-admin-view="catalogo" aria-pressed="false">Recorridos</button><button type="button" data-admin-view="tarifas" aria-pressed="false">Tarifas</button><button type="button" data-admin-view="agenda" aria-pressed="false">Agenda</button><button type="button" data-admin-view="pagos" aria-pressed="false">Pagos</button><button type="button" data-admin-view="comunidad" aria-pressed="false">Comunidad</button><button type="button" data-admin-view="usuarios" aria-pressed="false">Usuarios</button></nav>
+            <label class="admin-mobile-nav" for="admin-mobile-view">Sección de gestión<select id="admin-mobile-view"><option value="reservas">Reservas</option><option value="catalogo">Recorridos</option><option value="tarifas">Tarifas</option><option value="agenda">Agenda</option><option value="pagos">Pagos</option><option value="comunidad">Comunidad</option><option value="usuarios">Usuarios</option></select></label><nav class="admin-nav" aria-label="Secciones de gestión"><button type="button" data-admin-view="reservas" aria-pressed="true">Reservas</button><button type="button" data-admin-view="catalogo" aria-pressed="false">Recorridos</button><button type="button" data-admin-view="tarifas" aria-pressed="false">Tarifas</button><button type="button" data-admin-view="agenda" aria-pressed="false">Agenda</button><button type="button" data-admin-view="pagos" aria-pressed="false">Pagos</button><button type="button" data-admin-view="comunidad" aria-pressed="false">Comunidad</button><button type="button" data-admin-view="usuarios" aria-pressed="false">Usuarios</button></nav>
             <section class="admin-section" data-admin-section="catalogo" hidden>
 <h2>Catálogo de recorridos</h2><p>Los cambios se publican al guardar. Ocultar no elimina el recorrido.</p>
-<form class="booking-form" id="catalog-form"><input type="hidden" id="catalog-id">
+<details class="admin-form-fold"><summary>Nuevo recorrido / editar</summary><form class="booking-form" id="catalog-form"><input type="hidden" id="catalog-id">
 <label>Nombre<input id="catalog-title" required maxlength="200"></label>
 <label>Categoría<input id="catalog-category" required maxlength="100"></label>
 <label>Descripción<textarea id="catalog-description" required maxlength="4000" rows="4"></textarea></label>
@@ -55,11 +55,11 @@
 <label>Fotografía (ruta del repositorio o URL HTTPS)<input id="catalog-image" list="catalog-images" required maxlength="1000"><datalist id="catalog-images"></datalist></label>
 <label>Texto alternativo<input id="catalog-alt" maxlength="200"></label>
 <label class="checkbox-label"><input id="catalog-published" type="checkbox" checked> Publicar</label>
-<div class="button-row"><button type="submit" class="site-button">Guardar recorrido</button><button type="button" id="catalog-new" class="site-button site-button--light">Nuevo / limpiar</button></div><p id="catalog-feedback" role="status"></p></form>
+<div class="button-row"><button type="submit" class="site-button">Guardar recorrido</button><button type="button" id="catalog-new" class="site-button site-button--light">Nuevo / limpiar</button></div><p id="catalog-feedback" role="status"></p></form></details>
 <div class="admin-list" id="catalog-list"></div></section>
 <section class="admin-section" data-admin-section="tarifas" hidden><h2>Tarifas por persona</h2><p>Precios independientes en ARS, USD y EUR; no son cotizaciones automáticas.</p><form id="rates-form" class="booking-form"><div id="rates-fields"></div><button type="submit" class="site-button">Guardar tarifas</button><p id="rates-feedback" role="status"></p></form></section>
 <div class="admin-grid" data-admin-section="agenda" hidden>
-                <form class="booking-form" id="agenda-form">
+                <details class="admin-form-fold"><summary>Nueva salida / editar</summary><form class="booking-form" id="agenda-form">
                     <p class="site-eyebrow">Agenda</p>
                     <h3>Nueva salida</h3>
                     <input type="hidden" id="agenda-id">
@@ -107,20 +107,20 @@
                     </label>
                     <button class="site-button" type="submit">Guardar salida</button>
                     <p class="form-feedback" id="agenda-feedback" aria-live="polite"></p>
-                </form>
+                </form></details>
 
-                <form class="booking-form" id="csv-form">
+                <details class="admin-form-fold"><summary>Importar agenda (CSV)</summary><form class="booking-form" id="csv-form">
                     <p class="site-eyebrow">Excel / CSV</p>
                     <h3>Cargar agenda por tabla</h3>
                     <p class="admin-hint">Pegá filas exportadas de Excel en este orden: fecha,hora,recorrido,duración,precio,cupos,punto,publicado.</p>
                     <textarea id="csv-agenda" rows="8" placeholder="2026-06-15,16:00,Paseo del Siglo,2 horas,$15000,20,Córdoba y Corrientes,true"></textarea>
                     <button class="site-button" type="submit">Importar filas</button>
                     <p class="form-feedback" id="csv-feedback" aria-live="polite"></p>
-                </form>
+                </form></details>
 
                 </div>
             <div class="admin-grid" data-admin-section="pagos" hidden>
-                <form class="booking-form" id="payment-form">
+                <details class="admin-form-fold"><summary>Editar datos de seña</summary><form class="booking-form" id="payment-form">
                     <p class="site-eyebrow">Seña</p>
                     <h3>Datos de pago</h3><p>Modo actual: verificación manual. El enlace de pago externo no confirma cupos automáticamente.</p>
                     <label>
@@ -137,7 +137,7 @@
                     </label>
                     <button class="site-button" type="submit">Guardar seña</button>
                     <p class="form-feedback" id="payment-feedback" aria-live="polite"></p>
-                </form>
+                </form></details>
             </div>
 
             <section class="admin-section" data-admin-section="agenda" hidden>
@@ -145,15 +145,9 @@
                 <div class="admin-list" id="admin-agenda-list"></div>
             </section>
 
-            <section class="admin-section" data-admin-section="comunidad" hidden>
-                <h2>Reseñas pendientes</h2>
-                <div class="admin-list" id="admin-reviews-list"></div>
-            </section>
+            <section class="admin-section" data-admin-section="comunidad" hidden><details class="admin-form-fold" name="community-admin"><summary>Reseñas</summary><div class="admin-list" id="admin-reviews-list"></div></details></section>
 
-            <section class="admin-section" data-admin-section="comunidad" hidden>
-                <h2>Sugerencias de recorridos</h2>
-                <div class="admin-list" id="admin-suggestions-list"></div>
-            </section>
+            <section class="admin-section" data-admin-section="comunidad" hidden><details class="admin-form-fold" name="community-admin"><summary>Sugerencias de recorridos</summary><div class="admin-list" id="admin-suggestions-list"></div></details></section>
 
             <section class="admin-section" data-admin-section="reservas">
                 <h2>Reservas e inscripciones</h2>
@@ -168,7 +162,7 @@
         </section>
     </main>
 
-    <footer class="site-footer"><p>Panel de gestión · Versión 2.1.2</p></footer>
+    <footer class="site-footer"><p>Panel de gestión · Versión 2.2.0</p></footer>
     <script type="module" src="admin.js"></script>
 </body>
 </html>

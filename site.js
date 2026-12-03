@@ -1,3 +1,4 @@
+import { mountList,safeStars } from "./list-ui.js";
 import { fallbackAgenda, fallbackReviews, firebaseConfig } from "./firebase-config.js";
 import { initAuthSystem, saveRegistrationToCloud } from "./auth-system.js";
 import { DEFAULT_TOURS, DEFAULT_RATES, validRates, safeImage } from "./catalog-data.js";
@@ -31,6 +32,7 @@ registerServiceWorker();
 initForms();
 initShareTools();
 restorePublicData();
+const gallery=document.querySelector(".gallery-grid");if(gallery)mountList(gallery,{selector:"img",search:false,size:6,mobileSize:3});
 initFirebase();
 
 function initViews() {
@@ -294,7 +296,7 @@ function renderCatalog(tours){
 const grid=document.getElementById("tour-grid");if(!grid)return;
 const active=tours.filter(t=>t.published!==false);
 grid.innerHTML=active.map(t=>`<article class="tour-card"><img loading="lazy" decoding="async" src="${escapeHtml(safeImage(t.image))}" alt="${escapeHtml(t.alt||t.title)}"><div class="tour-card__body"><p class="tour-card__tag">${escapeHtml(t.category)}</p><h3>${escapeHtml(t.title)}</h3><p>${escapeHtml(t.description)}</p><span>Tiempo estimado: ${escapeHtml(t.duration)}</span><div class="tour-card__actions"><button type="button" class="site-button site-button--small" data-reserve-tour="${escapeHtml(t.title)}" data-tour-meeting="${escapeHtml(t.meeting)}">Reservar</button></div></div></article>`).join("")||"<p>No hay recorridos publicados.</p>";
-setText("tour-count",String(active.length));buildToursMap();}
+setText("tour-count",String(active.length));buildToursMap();[...grid.querySelectorAll(".tour-card")].forEach((n,i)=>{n.dataset.category=active[i].category||"";n.dataset.duration=active[i].duration||"";n.dataset.sort=active[i].title||"";});mountList(grid,{filters:{category:"Categoría",duration:"Duración"},sort:true,placeholder:"Nombre, barrio o tema",size:6,mobileSize:3});}
 function applyRates(rates){if(!validRates(rates))return;PRICE_BY_DURATION=rates;const select=document.getElementById("booking-duration");if(select&&!document.getElementById("booking-agenda-id")?.value){for(const option of select.options)if(rates[option.value])option.dataset.price="$"+rates[option.value].ars+" ARS";updateBookingPriceUI();}}
 function restorePublicData(){renderCatalog(publicRead("catalog",DEFAULT_TOURS));applyRates(publicRead("rates",DEFAULT_RATES));const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());const agenda=publicRead("agenda",[]).filter(x=>!x.date||x.date>=today);renderAgenda(agenda.length?agenda:fallbackAgenda);renderReviews(publicRead("reviews",fallbackReviews));}
 function subscribePublicSettings(){const {doc,onSnapshot}=state.firestore;for(const [key,apply] of [["catalog",renderCatalog],["rates",applyRates]])onSnapshot(doc(state.db,"siteConfig",key),snap=>{if(!snap.exists())return;const value=snap.data()[key==="catalog"?"tours":"rates"];if(key==="catalog"?Array.isArray(value):validRates(value)){publicSave(key,value);apply(value);}},e=>console.warn("Configuración no disponible",key,e));}
@@ -863,7 +865,7 @@ async function populateLocalReservations() {
     if (!listEl) return;
     const items = await getLocalReservations();
     if (!items || !items.length) {
-        listEl.innerHTML = '<p>No hay reservas guardadas en este dispositivo.</p>';
+        listEl.innerHTML = '<p>No hay reservas guardadas en este dispositivo.</p>';mountList(listEl,{size:4,mobileSize:3});
         return;
     }
     listEl.innerHTML = items.map(item => {
@@ -888,7 +890,7 @@ async function populateLocalReservations() {
             await deleteLocalReservation(id);
             populateLocalReservations();
         });
-    });
+    });mountList(listEl,{size:4,mobileSize:3});
 }
 
 function parsePriceNumber(str) {
@@ -1228,7 +1230,7 @@ function renderAgenda(items) {
 
     list.querySelectorAll("[data-select-agenda]").forEach(button => {
         button.addEventListener("click", () => selectAgendaItem(button));
-    });
+    });[...list.querySelectorAll(".agenda-card")].forEach((n,i)=>{const x=items[i];n.dataset.availability=Number(x.capacity)>0&&Number(x.booked||0)>=Number(x.capacity)?"Sin cupos":"Disponible";n.dataset.sort=x.date||"";});mountList(list,{filters:{availability:"Disponibilidad"},sort:true,size:6,mobileSize:3});
 }
 
 function renderReviews(items) {
@@ -1237,11 +1239,11 @@ function renderReviews(items) {
 
     list.innerHTML = items.map(item => `
         <article class="review-card">
-            <strong>${"★".repeat(Number(item.stars || 5))}${"☆".repeat(5 - Number(item.stars || 5))}</strong>
+            <strong>${"★".repeat(safeStars(item.stars))}${"☆".repeat(5-safeStars(item.stars))}</strong>
             <h3>${escapeHtml(item.name || "Visitante")}</h3>
             <p>${escapeHtml(item.text || "")}</p>
         </article>
-    `).join("");
+    `).join("");[...list.querySelectorAll(".review-card")].forEach((n,i)=>n.dataset.stars=String(safeStars(items[i].stars)));mountList(list,{filters:{stars:"Estrellas"},size:4,mobileSize:3});
 }
 
 function openWhatsapp(message) {

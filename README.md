@@ -32,3 +32,6 @@ Cancelaciones y reprogramaciones administrativas transaccionales. Señas histór
 
 ## 2.1.2
 Dos cuentas administrativas autorizadas en firebase-config.js y firestore.rules; ambas requieren correo verificado. Publicar las reglas en Firebase Console tras el despliegue.
+
+## 2.2.0 — Navegación compacta
+Reservas, catálogo, agenda, reseñas, sugerencias y usuarios administrativos: búsqueda, filtros, paginación (8 escritorio/4 móvil) y fichas plegables. Formularios plegables, selector móvil. Catálogo, agenda, reseñas, galería, reservas locales y perfil público paginados. Filtros locales sobre snapshots existentes; no son paginación de Firestore. No cambia lógica de reservas ni permisos. Se limpia el estado de listas privadas al cerrar sesión.

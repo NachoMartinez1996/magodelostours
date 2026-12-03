@@ -2,6 +2,7 @@
  * Sistema de usuarios — auth, perfil, reservas y reseñas sincronizadas.
  */
 
+import { mountList,clearList,safeStars,reservationStatus } from "./list-ui.js";
 import { isAdminUser } from "./firebase-config.js";
 
 export function initAuthSystem(deps) {
@@ -335,6 +336,7 @@ export function initAuthSystem(deps) {
         unsubBookings?.();
         unsubReviews?.();
         unsubProfile = unsubBookings = unsubReviews = null;
+        clearList("profile-bookings-list");clearList("profile-reviews-list");
         userProfile = null;
     }
 
@@ -398,7 +400,7 @@ export function initAuthSystem(deps) {
         if (!els.bookingsList) return;
         if (!items.length) {
             els.bookingsList.innerHTML = `<article class="profile-empty-card"><p>Todavía no tenés reservas sincronizadas. Cuando confirmes una salida estando logueado, aparecerá acá.</p></article>`;
-            return;
+            mountList(els.bookingsList,{filters:{status:"Estado"},size:6,mobileSize:3});return;
         }
 
         els.bookingsList.innerHTML = items.map(item => `
@@ -411,25 +413,25 @@ export function initAuthSystem(deps) {
                 <span>${escapeHtml(item.duration || "")}${item.priceLabel ? ` · ${escapeHtml(item.priceLabel)}` : ""}</span>
                 ${item.deposit === "received" ? '<em class="profile-deposit-ok">Seña recibida</em>' : ""}
             </article>
-        `).join("");
+         `).join("");[...els.bookingsList.children].forEach((n,i)=>n.dataset.status=reservationStatus(items[i]));mountList(els.bookingsList,{filters:{status:"Estado"},size:6,mobileSize:3});
     }
 
     function renderUserReviews(items) {
         if (!els.reviewsList) return;
         if (!items.length) {
             els.reviewsList.innerHTML = `<article class="profile-empty-card"><p>No dejaste reseñas todavía. Visitá la sección Comunidad para contar tu experiencia.</p></article>`;
-            return;
+            mountList(els.reviewsList,{filters:{status:"Estado"},size:6,mobileSize:3});return;
         }
 
         els.reviewsList.innerHTML = items.map(item => `
             <article class="profile-review-card">
                 <div class="profile-booking-card__head">
-                    <strong>${"★".repeat(Number(item.stars || 5))}</strong>
+                    <strong>${"★".repeat(safeStars(item.stars))}</strong>
                     <span class="profile-badge profile-badge--${item.approved ? "confirmed" : "pending"}">${item.approved ? "Publicada" : "En revisión"}</span>
                 </div>
                 <p>${escapeHtml(item.text || "")}</p>
             </article>
-        `).join("");
+         `).join("");[...els.reviewsList.children].forEach((n,i)=>n.dataset.status=items[i].approved?"Publicada":"En revisión");mountList(els.reviewsList,{filters:{status:"Estado"},size:6,mobileSize:3});
     }
 
     function statusLabel(status) {

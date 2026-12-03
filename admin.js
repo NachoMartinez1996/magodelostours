@@ -1,3 +1,4 @@
+import { mountList,clearList,foldCard,reservationStatus,safeStars } from "./list-ui.js";
 import { isAdminUser, firebaseConfig } from "./firebase-config.js";
 import { confirmManualDeposit, changeReservation } from "./payment-service.js";
 import { DEFAULT_TOURS, DEFAULT_RATES, DURATIONS, validRates, safeImage } from "./catalog-data.js";
@@ -62,10 +63,13 @@ async function initAdmin() {
 }
 
 function bindAdminEvents() {
+    const mobile=document.getElementById("admin-mobile-view");
+    mobile.addEventListener("change",()=>[...document.querySelectorAll("[data-admin-view]")].find(b=>b.dataset.adminView===mobile.value)?.click());
     document.querySelectorAll("[data-admin-view]").forEach(button => {
         button.addEventListener("click", () => {
             document.querySelectorAll("[data-admin-view]").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
             document.querySelectorAll("[data-admin-section]").forEach(section => { section.hidden = section.dataset.adminSection !== button.dataset.adminView; });
+            mobile.value=button.dataset.adminView;window.scrollTo({top:0,behavior:"auto"});
         });
     });
     document.getElementById("admin-logout")?.addEventListener("click", () => {
@@ -244,6 +248,7 @@ function cleanupSubscriptions() {
     state.unsubscribers.forEach(unsubscribe => unsubscribe?.());
     state.unsubscribers = [];
     state.subscribed = false;
+    for(const id of ["catalog-list","admin-agenda-list","admin-reviews-list","admin-suggestions-list","admin-registrations-list","admin-users-list"])clearList(id);catalogItems=[];state.agendaItems=[];
 }
 
 let catalogItems=[];
@@ -256,7 +261,7 @@ document.getElementById("rates-form").addEventListener("submit",async e=>{e.prev
 }
 async function editCatalog(change){const {doc,runTransaction,serverTimestamp}=state.firestore;const ref=doc(state.db,"siteConfig","catalog");await runTransaction(state.db,async tx=>{const snap=await tx.get(ref);const items=snap.exists()?snap.data().tours:DEFAULT_TOURS;const next=change(items);if(next.length>100)throw Error("Máximo 100 recorridos.");tx.set(ref,{tours:next,updatedAt:serverTimestamp()});});}
 function subscribeCatalogSettings(){const {doc,onSnapshot}=state.firestore;const a=onSnapshot(doc(state.db,"siteConfig","catalog"),snap=>{catalogItems=snap.exists()?snap.data().tours:DEFAULT_TOURS;renderCatalogAdmin();},e=>setText("catalog-feedback",e.message));const b=onSnapshot(doc(state.db,"siteConfig","rates"),snap=>{const rates=snap.exists()?snap.data().rates:DEFAULT_RATES;if(validRates(rates))DURATIONS.forEach((d,i)=>["ars","usd","eur"].forEach(c=>document.getElementById("rate-"+i+"-"+c).value=rates[d][c]));},e=>setText("rates-feedback",e.message));return ()=>{a();b();};}
-function renderCatalogAdmin(){const el=document.getElementById("catalog-list");el.replaceChildren();for(const t of catalogItems){const card=adminCard(`<strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.category)} · ${escapeHtml(t.duration)}</span><em>${t.published===false?"Oculto":"Publicado"}</em>`);card.append(actionButton("Editar",()=>{for(const key of ["id","title","category","description","duration","meeting","image","alt"])document.getElementById("catalog-"+key).value=t[key]||"";document.getElementById("catalog-published").checked=t.published!==false;document.getElementById("catalog-form").scrollIntoView();}));card.append(actionButton(t.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>editCatalog(items=>items.map(x=>x.id===t.id?{...x,published:x.published===false}:x)),"Catálogo actualizado.")));card.append(actionButton("Eliminar",()=>{if(confirm("¿Eliminar "+t.title+" del catálogo?"))runAdminAction(()=>editCatalog(items=>items.filter(x=>x.id!==t.id)),"Recorrido eliminado.");}));el.append(card);}}
+function renderCatalogAdmin(){const el=document.getElementById("catalog-list");el.replaceChildren();for(const t of catalogItems){const card=adminCard(`<strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.category)} · ${escapeHtml(t.duration)}</span><em>${t.published===false?"Oculto":"Publicado"}</em>`);card.append(actionButton("Editar",()=>{for(const key of ["id","title","category","description","duration","meeting","image","alt"])document.getElementById("catalog-"+key).value=t[key]||"";document.getElementById("catalog-published").checked=t.published!==false;openForm("catalog-form");}));card.append(actionButton(t.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>editCatalog(items=>items.map(x=>x.id===t.id?{...x,published:x.published===false}:x)),"Catálogo actualizado.")));card.append(actionButton("Eliminar",()=>{if(confirm("¿Eliminar "+t.title+" del catálogo?"))runAdminAction(()=>editCatalog(items=>items.filter(x=>x.id!==t.id)),"Recorrido eliminado.");}));el.append(foldCard(card,t.id,{category:t.category,visibility:t.published===false?"Oculto":"Publicado"},t.title));}mountList(el,{selector:".admin-record",filters:{category:"Categoría",visibility:"Visibilidad"},sort:true,size:8,mobileSize:4});}
 function subscribeAgenda() {
     const { collection, deleteDoc, doc, onSnapshot, orderBy, query } = state.firestore;
     const agendaQuery = query(collection(state.db, "agenda"), orderBy("date", "asc"));
@@ -269,6 +274,7 @@ function subscribeAgenda() {
         if (snapshot.empty) {
             renderEmpty(container, "Todavía no hay salidas cargadas.");
             setText("admin-session-feedback", "Sesión iniciada. No hay salidas cargadas todavía.");
+            mountList(container,{selector:".admin-record",filters:{"visibility":"Visibilidad","date":"Fecha"},sort:true,size:8,mobileSize:4});
             return;
         }
 
@@ -283,8 +289,9 @@ function subscribeAgenda() {
             `);
             card.appendChild(actionButton("Editar", () => fillAgendaForm(item.id, data)));
             card.appendChild(actionButton(data.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>state.firestore.updateDoc(doc(state.db,"agenda",item.id),{published:data.published===false}),"Visibilidad actualizada.")));
-            container.appendChild(card);
+            container.appendChild(foldCard(card,item.id,{visibility:data.published===false?"Oculta":"Publicada",date:!data.date?"Sin fecha":data.date>=adminToday()?"Próximas":"Pasadas"},data.date||""));
         });
+        mountList(container,{selector:".admin-record",filters:{"visibility":"Visibilidad","date":"Fecha"},sort:true,size:8,mobileSize:4});
         setText("admin-session-feedback", `Sesión iniciada. ${snapshot.size} salida(s) cargada(s).`);
     }, error => handleAdminSnapshotError("admin-agenda-list", "No se pudo leer la agenda.", error));
 }
@@ -299,13 +306,14 @@ function subscribeReviews() {
 
         if (snapshot.empty) {
             renderEmpty(container, "No hay reseñas pendientes.");
+            mountList(container,{selector:".admin-record",filters:{"status":"Estado","stars":"Estrellas"},sort:false,size:8,mobileSize:4});
             return;
         }
 
         snapshot.docs.forEach(item => {
             const data = item.data();
             const card = adminCard(`
-                <strong>${"★".repeat(Number(data.stars || 5))} ${escapeHtml(data.name || "")}</strong>
+                <strong>${"★".repeat(safeStars(data.stars))} ${escapeHtml(data.name || "")}</strong>
                 <span>${escapeHtml(data.text || "")}</span>
                 <em>${data.approved ? "Aprobada" : "Pendiente"}</em>
             `);
@@ -317,8 +325,9 @@ function subscribeReviews() {
                 () => deleteDoc(doc(state.db, "reviews", item.id)),
                 "Reseña eliminada."
             )));
-            container.appendChild(card);
+            container.appendChild(foldCard(card,item.id,{status:data.approved?"Aprobada":"Pendiente",stars:safeStars(data.stars)}));
         });
+        mountList(container,{selector:".admin-record",filters:{"status":"Estado","stars":"Estrellas"},sort:false,size:8,mobileSize:4});
     }, error => handleAdminSnapshotError("admin-reviews-list", "No se pudieron leer las reseñas.", error));
 }
 
@@ -332,6 +341,7 @@ function subscribeSuggestions() {
 
         if (snapshot.empty) {
             renderEmpty(container, "No hay sugerencias nuevas.");
+            mountList(container,{selector:".admin-record",filters:{"status":"Estado"},sort:false,size:8,mobileSize:4});
             return;
         }
 
@@ -347,8 +357,9 @@ function subscribeSuggestions() {
                 () => updateDoc(doc(state.db, "suggestions", item.id), { status: "seen" }),
                 "Sugerencia marcada como vista."
             )));
-            container.appendChild(card);
+            container.appendChild(foldCard(card,item.id,{status:data.status==="seen"?"Vista":"Nueva"}));
         });
+        mountList(container,{selector:".admin-record",filters:{"status":"Estado"},sort:false,size:8,mobileSize:4});
     }, error => handleAdminSnapshotError("admin-suggestions-list", "No se pudieron leer las sugerencias.", error));
 }
 
@@ -362,6 +373,7 @@ function subscribeRegistrations() {
 
         if (snapshot.empty) {
             renderEmpty(container, "No hay inscripciones registradas.");
+            mountList(container,{selector:".admin-record",filters:{"status":"Estado","tour":"Recorrido","payment":"Pago","date":"Fecha"},sort:true,size:8,mobileSize:4});
             return;
         }
 
@@ -374,7 +386,7 @@ function subscribeRegistrations() {
                 <span>${escapeHtml(data.priceLabel || "Precio a confirmar")} · ${escapeHtml(data.source || "recorrido")}</span>
                 <span>${escapeHtml(paymentLabel(data.paymentMethod))}${data.paymentAlias ? ` · Alias: ${escapeHtml(data.paymentAlias)}` : ""}</span>
                 <span>Punto interno: ${escapeHtml(data.meeting || "a confirmar")}</span>
-                <em>${escapeHtml(data.status || "pending")}${data.uid ? " · con cuenta" : ""}</em>
+                <em>${escapeHtml(reservationStatus(data))}${data.uid ? " · con cuenta" : ""}</em>
             `);
             if (data.deposit === "received") {
                 const badge = document.createElement("span");
@@ -397,8 +409,9 @@ function subscribeRegistrations() {
                     wrap.append(select,actionButton("Guardar cambio",()=>{if(select.value&&confirm("¿Mover la reserva? El importe anterior se conserva; coordiná cualquier diferencia manualmente."))runAdminAction(()=>changeReservation(state,item.id,{targetId:select.value}),"Reserva reprogramada.");}),actionButton("Cerrar",()=>wrap.remove()));card.append(wrap);
                 }));
             }
-            container.appendChild(card);
+            container.appendChild(foldCard(card,item.id,{status:reservationStatus(data),tour:data.tour||"Sin recorrido",payment:paymentLabel(data.paymentMethod).replace("Pago: ",""),date:!/^\d{4}-\d{2}-\d{2}$/.test(data.date||"")?"A coordinar":data.date>=adminToday()?"Próximas":"Pasadas"},data.date||""));
         });
+        mountList(container,{selector:".admin-record",filters:{"status":"Estado","tour":"Recorrido","payment":"Pago","date":"Fecha"},sort:true,size:8,mobileSize:4});
     }, error => handleAdminSnapshotError("admin-registrations-list", "No se pudieron leer las inscripciones.", error));
 }
 
@@ -413,6 +426,7 @@ function subscribeUsers() {
 
         if (snapshot.empty) {
             renderEmpty(container, "Todavía no hay usuarios registrados.");
+            mountList(container,{selector:".admin-record",filters:{"city":"Ciudad"},sort:true,size:8,mobileSize:4});
             return;
         }
 
@@ -424,8 +438,9 @@ function subscribeUsers() {
                 <span>${data.city ? escapeHtml(data.city) : "Ciudad no indicada"}</span>
                 <em>${data.lastLoginAt ? "Activo recientemente" : "Nuevo"}</em>
             `);
-            container.appendChild(card);
+            container.appendChild(foldCard(card,item.id,{city:data.city||"Sin ciudad"},data.name||""));
         });
+        mountList(container,{selector:".admin-record",filters:{"city":"Ciudad"},sort:true,size:8,mobileSize:4});
     }, error => handleAdminSnapshotError("admin-users-list", "No se pudieron leer los usuarios.", error));
 }
 
@@ -456,7 +471,7 @@ function fillAgendaForm(id, data) {
     document.getElementById("agenda-booked").value = data.booked || "0";
     document.getElementById("agenda-meeting").value = data.meeting || "";
     document.getElementById("agenda-published").checked = data.published !== false;
-    document.getElementById("agenda-form").scrollIntoView({ behavior: "smooth" });
+    openForm("agenda-form");
 }
 
 function adminCard(html) {
@@ -488,6 +503,7 @@ function handleAdminSnapshotError(containerId, message, error) {
     console.warn(message, error);
     const container = document.getElementById(containerId);
     if (container) {
+        clearList(containerId);
         container.innerHTML = "";
         renderEmpty(container, getFirestoreMessage(error, message));
     }
@@ -556,3 +572,5 @@ function getFirestoreMessage(error, fallback) {
     if (code.includes("not-found")) return "Ese registro ya no existe.";
     return error?.message && !code ? error.message : fallback;
 }
+function adminToday(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+function openForm(id){const form=document.getElementById(id);const details=form.closest("details");if(details)details.open=true;form.scrollIntoView({block:"start",behavior:"smooth"});}

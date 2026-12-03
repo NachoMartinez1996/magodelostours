@@ -17,7 +17,9 @@ try {
  await page.goto(origin+"/index.html");
  await page.locator("nav a[data-view-link=recorridos]").click();
  await page.locator("#tour-grid .tour-card").first().waitFor({state:"visible"});
- assert.equal(await page.locator("#tour-grid .tour-card").count(),11);
+ assert.equal(await page.locator("#tour-grid .tour-card").count(),3);
+ await page.locator("#tour-grid + .list-pager button").last().click();assert.equal(await page.locator("#tour-grid .tour-card").count(),3);
+ await page.locator("#tour-grid").evaluate(el=>{const q=el.previousElementSibling.querySelector("input");q.value="Carbonero";q.dispatchEvent(new Event("input"));});assert.equal(await page.locator("#tour-grid .tour-card").count(),1);
  await page.locator("#tour-grid [data-reserve-tour]").first().click();
  await page.locator("#booking-name").waitFor({state:"visible"});
  await page.locator("#booking-modal-close").click();

@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.1.2";
+const VERSION_CACHE = "2.2.0";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -17,6 +17,7 @@ const shellFiles = [
     "./admin.js",
     "./payment-service.js",
     "./catalog-data.js",
+    "./list-ui.js",
     "./firebase-config.js",
     "./manifest.json",
     "./share-qr.svg",
