@@ -46,7 +46,7 @@
         feedback.textContent='Abrí el control de actualización de la aplicación.';
         return;
       }
-      if(!confirm('¿Actualizar la aplicación ahora? Se recargará la pantalla. Guardá primero cualquier formulario sin terminar.'))return;
+      if(!await window.PWADialogs.confirm('Se descargó una nueva versión. La aplicación se recargará al instalarla. Guardá primero cualquier formulario sin terminar.',{title:'Actualizar aplicación',accept:'Actualizar',cancel:'Más tarde'}))return;
       applying=true;refresh();reg.waiting.postMessage({type:'SKIP_WAITING'});
     }
     document.getElementById('pwa-update-now').addEventListener('click',apply);
