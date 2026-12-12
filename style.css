@@ -2904,3 +2904,40 @@ body.tour-site::before{display:none}
 :root{--pwa-ctl-accent:#0b5ea8;--pwa-ctl-bg:#fffdf6;--pwa-ctl-ink:#14324a;--pwa-ctl-line:#c5d5df;--pwa-ctl-on:#fff}
 :root[data-pwa-theme="dark"]{--pwa-ctl-accent:#f6be00;--pwa-ctl-bg:#203345;--pwa-ctl-ink:#f4ebd7;--pwa-ctl-line:#50647a;--pwa-ctl-on:#172738}
 .pwa-appearance{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;margin:14px auto;font-size:.85rem;color:var(--pwa-ctl-ink);width:100%}.pwa-appearance>div{display:inline-flex;flex-wrap:wrap;justify-content:center;gap:3px}.pwa-appearance button{font:inherit;cursor:pointer;min-height:44px;padding:8px 12px;border:1px solid var(--pwa-ctl-line);border-radius:9px;background:var(--pwa-ctl-bg);color:var(--pwa-ctl-ink);box-shadow:none}.pwa-appearance button[aria-pressed="true"]{background:var(--pwa-ctl-accent);border-color:var(--pwa-ctl-accent);color:var(--pwa-ctl-on);font-weight:700}.pwa-appearance button:focus-visible{outline:2px solid var(--pwa-ctl-accent);outline-offset:2px}
+
+/* Contraste diseñado para el modo oscuro: la foto y el pie no se invierten. */
+:root[data-pwa-theme="dark"] body.tour-site {
+    background: #121e2b;
+}
+:root[data-pwa-theme="dark"] .tour-hero {
+    background-image: linear-gradient(90deg, rgba(9,25,42,.94) 0%, rgba(9,25,42,.83) 55%, rgba(9,25,42,.62) 100%), url("Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg");
+    border-color: #425b73;
+}
+:root[data-pwa-theme="dark"] .tour-hero__content,
+:root[data-pwa-theme="dark"] .tour-hero h1 { color: #ffffff; }
+:root[data-pwa-theme="dark"] .tour-hero__copy { color: #f0f5fb; }
+:root[data-pwa-theme="dark"] .tour-hero__subtitle,
+:root[data-pwa-theme="dark"] .tour-hero .site-eyebrow { color: #ffe19b; }
+:root[data-pwa-theme="dark"] .tour-hero__actions .site-button {
+    background: #9bd8f4; color: #102b42; border: 1px solid #9bd8f4;
+}
+:root[data-pwa-theme="dark"] .tour-hero__actions .site-button--ghost {
+    background: #142c40; color: #fff; border: 1px solid #d2e4f4;
+}
+:root[data-pwa-theme="dark"] .quick-strip { background: #132337; border-color: #43596f; }
+:root[data-pwa-theme="dark"] .quick-strip div { background: #23384c; }
+:root[data-pwa-theme="dark"] .quick-strip strong { color: #a9dcf7; }
+:root[data-pwa-theme="dark"] .quick-strip span { color: #e0e9f2; }
+:root[data-pwa-theme="dark"] .site-footer {
+    background: #0e2035; color: #dce8f4; border-top: 1px solid #455c75;
+}
+:root[data-pwa-theme="dark"] .site-footer strong { color: #fff; }
+:root[data-pwa-theme="dark"] .site-footer .version-tools,
+:root[data-pwa-theme="dark"] .site-footer small,
+:root[data-pwa-theme="dark"] .site-footer #connection-status,
+:root[data-pwa-theme="dark"] .site-footer #version-feedback,
+:root[data-pwa-theme="dark"] .site-footer #pwa-update-feedback { color: #c4d6e8; opacity: 1; }
+:root[data-pwa-theme="dark"] .site-footer a,
+:root[data-pwa-theme="dark"] .site-footer .version-tools button,
+:root[data-pwa-theme="dark"] .site-footer #pwa-update-check { color: #ffe19b; text-decoration: underline; }
+:root[data-pwa-theme="dark"] :is(.tour-hero,.site-footer) :is(a,button):focus-visible { outline: 3px solid #ffe19b; outline-offset: 3px; }
