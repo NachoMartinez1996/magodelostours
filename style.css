@@ -2910,7 +2910,7 @@ body.tour-site::before{display:none}
     background: #121e2b;
 }
 :root[data-pwa-theme="dark"] .tour-hero {
-    background-image: linear-gradient(90deg, rgba(9,25,42,.94) 0%, rgba(9,25,42,.83) 55%, rgba(9,25,42,.62) 100%), url("Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg");
+    background-image: linear-gradient(90deg, rgba(9,25,42,.94) 0%, rgba(9,25,42,.83) 55%, rgba(9,25,42,.72) 100%), url("Fotos%20sobre%20m%C3%AD/photo_2026-06-01_16-43-19.jpg");
     border-color: #425b73;
 }
 :root[data-pwa-theme="dark"] .tour-hero__content,
