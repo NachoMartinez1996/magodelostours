@@ -17,8 +17,10 @@
     const line=document.createElement('span');line.id='pwa-update-tools';
     const checkButton=document.createElement('button');checkButton.id='pwa-update-check';checkButton.type='button';checkButton.textContent='Buscar actualización';line.appendChild(checkButton);
     const feedback=document.createElement('small');feedback.id='pwa-update-feedback';feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');line.appendChild(feedback);
-    const footer=document.querySelector('footer');if(footer)footer.appendChild(line);else document.body.appendChild(line);
-    if(!footer){line.style.cssText='display:block;text-align:center;padding:8px;font:13px system-ui'}
+    const originalControl=delegatedId&&document.getElementById(delegatedId);
+    const footer=document.querySelector('footer');
+    if(!originalControl){if(footer)footer.appendChild(line);else document.body.appendChild(line);
+    if(!footer){line.style.cssText='display:block;text-align:center;padding:8px;font:13px system-ui'}}
     let reg=null,lastCheck=0,postponed=null,applying=false;
     function refresh(){
       const ready=Boolean(reg?.waiting&&navigator.serviceWorker.controller);
