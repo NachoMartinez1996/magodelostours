@@ -127,48 +127,36 @@ function initShareTools() {
     const input = document.getElementById("share-link-input");
     const copyButton = document.getElementById("copy-share-link");
     const shareButton = document.getElementById("native-share-link");
-
+    const message = "¡Descubrí Rosario con otros ojos! Te invito a conocer El Mago de los Tours, recorridos guiados por la ciudad.";
     if (input) input.value = SHARE_URL;
-
     copyButton?.addEventListener("click", () => copyShareUrl(input));
-
     shareButton?.addEventListener("click", async () => {
-        if (!navigator.share) {
-            copyShareUrl(input);
-            return;
-        }
-
+        if (!navigator.share) { await copyShareUrl(input, message + "\n" + SHARE_URL); return; }
         try {
-            await navigator.share({
-                title: "El Mago de los Tours",
-                text: "Recorridos guiados por Rosario con Ignacio Ariel Martinez.",
-                url: SHARE_URL
-            });
+            await navigator.share({ title: "El Mago de los Tours", text: message, url: SHARE_URL });
             setText("share-feedback", "Listo, enlace compartido.");
         } catch (error) {
-            if (error?.name !== "AbortError") {
-                setText("share-feedback", "No se pudo abrir el panel de compartir. Podés copiar el enlace.");
-            }
+            if (error?.name !== "AbortError") await copyShareUrl(input, message + "\n" + SHARE_URL);
         }
     });
 }
 
-async function copyShareUrl(input) {
+async function copyShareUrl(input, value = SHARE_URL) {
     try {
         if (navigator.clipboard && window.isSecureContext) {
-            await navigator.clipboard.writeText(SHARE_URL);
-        } else if (input) {
-            input.focus();
-            input.select();
-            document.execCommand("copy");
-        }
-        setText("share-feedback", "Enlace copiado.");
+            await navigator.clipboard.writeText(value);
+        } else { throw new Error("Portapapeles no disponible"); }
+        setText("share-feedback", value === SHARE_URL ? "Enlace copiado." : "Mensaje y enlace copiados.");
     } catch (error) {
-        if (input) {
-            input.focus();
-            input.select();
-        }
-        setText("share-feedback", "No pude copiarlo automáticamente. El enlace quedó seleccionado.");
+        const temp = document.createElement("textarea");
+        temp.value = value;
+        temp.style.cssText = "position:fixed;left:0;top:0;opacity:0";
+        document.body.appendChild(temp); temp.focus(); temp.select();
+        let ok = false;
+        try { ok = document.execCommand("copy"); } catch {}
+        temp.remove();
+        if (!ok && input) { input.focus(); input.select(); }
+        setText("share-feedback", ok ? (value === SHARE_URL ? "Enlace copiado." : "Mensaje y enlace copiados.") : "No pude copiar automáticamente. El enlace quedó seleccionado.");
     }
 }
 
