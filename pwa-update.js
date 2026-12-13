@@ -12,6 +12,22 @@
     document.head.appendChild(css);
     const banner=document.createElement('aside');banner.id='pwa-update-banner';banner.hidden=true;banner.setAttribute('role','status');banner.setAttribute('aria-live','polite');
     banner.innerHTML='<strong>Hay una actualización disponible</strong><p>Podés instalarla ahora o seguir usando esta versión.</p><div class="pwa-update-actions"><button id="pwa-update-now" type="button">Actualizar</button><button id="pwa-update-later" type="button">Más tarde</button></div>';
+    const details=document.createElement('details');
+    details.style.cssText='margin:0 0 12px;max-height:35vh;overflow:auto';
+    const summary=document.createElement('summary');summary.textContent='¿Qué trae esta actualización?';summary.style.cssText='cursor:pointer;font-weight:600';
+    const note=document.createElement('p');note.style.cssText='margin:8px 0 0;overflow-wrap:anywhere';note.textContent='Abriendo novedades…';
+    details.append(summary,note);banner.insertBefore(details,banner.querySelector('.pwa-update-actions'));
+    let notesWorker=null,notesRequest=0;
+    function loadReleaseNotes(worker){
+      const request=++notesRequest;note.textContent='Consultando novedades…';
+      if(!worker){note.textContent='No hay información de una versión pendiente.';return;}
+      const channel=new MessageChannel();
+      const finish=text=>{channel.port1.close();if(request===notesRequest&&reg?.waiting===worker)note.textContent=text;};
+      const timer=setTimeout(()=>finish('No hay novedades detalladas disponibles para esta versión.'),2500);
+      channel.port1.onmessage=event=>{clearTimeout(timer);const data=event.data;finish(data?.type==='PWA_RELEASE_NOTES'&&typeof data.notes==='string'&&data.notes.trim()?('Versión '+data.version+' · '+data.notes):'No hay novedades detalladas disponibles para esta versión.');};
+      try{worker.postMessage({type:'PWA_GET_RELEASE_NOTES'},[channel.port2]);}catch{clearTimeout(timer);finish('No se pudieron consultar las novedades.');}
+    }
+    details.addEventListener('toggle',()=>{if(details.open)loadReleaseNotes(reg?.waiting);});
     document.body.appendChild(banner);
     const reopen=document.createElement('button');reopen.id='pwa-update-reopen';reopen.type='button';reopen.hidden=true;reopen.textContent='↻ Actualización pendiente';document.body.appendChild(reopen);
     const line=document.createElement('span');line.id='pwa-update-tools';
@@ -25,6 +41,7 @@
     function refresh(){
       const ready=Boolean(reg?.waiting&&navigator.serviceWorker.controller);
       if(!ready){banner.hidden=true;reopen.hidden=true;return;}
+      if(notesWorker!==reg.waiting){notesWorker=reg.waiting;notesRequest++;details.open=false;note.textContent='Consultá las novedades de esta versión.';}
       const deferred=postponed===reg.waiting;
       banner.hidden=deferred;reopen.hidden=!deferred;
       document.getElementById('pwa-update-now').disabled=!navigator.onLine||applying;

@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.11";
+const VERSION_CACHE = "2.2.12";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -279,3 +279,6 @@ self.addEventListener("fetch", event => {
         return cachedResponse || Response.error();
     }));
 });
+
+// Actualizar estos datos en cada publicación.
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.12","notes":"Ahora podés consultar qué trae una actualización antes de decidir si instalarla o dejarla para más tarde."});});
