@@ -1,13 +1,14 @@
 const VERSION_CACHE = "2.2.16";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
-const HOME_SHELL = "./index.html","./pwa-contact.js?v=1";
+const HOME_SHELL = "./index.html";
 const GAME_SHELL = "./juegos.html";
 const APP_SHELL = HOME_SHELL;
 
 const shellFiles = [
     "./",
     "./index.html",
+    "./pwa-contact.js?v=1",
     "./juegos.html",
     "./admin.html",
     "./style.css?v=2.2.16",
