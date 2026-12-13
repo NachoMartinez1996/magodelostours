@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.16";
+const VERSION_CACHE = "2.2.17";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -11,7 +11,7 @@ const shellFiles = [
     "./pwa-contact.js?v=1",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.16",
+    "./style.css?v=2.2.17",
     "./script.js",
     "./site.js?v=2.2.9",
     "./pwa-update.js?v=3",
@@ -282,4 +282,4 @@ self.addEventListener("fetch", event => {
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.16","notes":"Agregamos un contacto técnico para sugerencias e informes de errores sin reemplazar las vías de consultas turísticas y reservas."});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.17","notes":"El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."});});

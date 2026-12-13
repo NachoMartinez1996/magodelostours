@@ -14,3 +14,8 @@
 
 ## Corrección 2.2.15
 - El perfil pasó las comprobaciones de 390 px; la prueba continuó hasta detectar Contacto a 320 px. Se ajustaron sus columnas y el texto de enlaces. Pendiente confirmar la ejecución completa.
+
+## 2.2.17 — Respaldo administrativo de reservas
+- Exportación JSON exclusivamente desde el panel autorizado, confirmación y lectura directa del servidor; incluye datos personales, nunca credenciales ni campos desconocidos.
+- No modifica Firebase, reservas, pagos ni cupos. No incluye restauración, que requiere conciliación de cupos y control de conflictos.
+- Prueba de 100 reservas ficticias con filtros activos, cancelación y descarga incorporada; verificar CI.

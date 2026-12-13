@@ -76,6 +76,7 @@ function bindAdminEvents() {
         state.authFns.signOut(state.auth);
     });
 
+    document.getElementById("admin-export-reservations").addEventListener("click", exportReservations);
     bindCatalogSettings();
     document.getElementById("agenda-form")?.addEventListener("submit", handleAgendaSubmit);
     document.getElementById("csv-form")?.addEventListener("submit", handleCsvSubmit);
@@ -574,3 +575,34 @@ function getFirestoreMessage(error, fallback) {
 }
 function adminToday(){return new Intl.DateTimeFormat("sv-SE",{timeZone:"America/Argentina/Cordoba",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
 function openForm(id){const form=document.getElementById(id);const details=form.closest("details");if(details)details.open=true;form.scrollIntoView({block:"start",behavior:"smooth"});}
+
+async function exportReservations(){
+    const button=document.getElementById("admin-export-reservations"), feedback=document.getElementById("admin-export-feedback");
+    const user=state.auth?.currentUser;
+    const authorized=()=>isAdminUser(state.auth?.currentUser)&&state.auth.currentUser.uid===user?.uid;
+    if(!authorized()||button.disabled)return;
+    button.disabled=true;
+    try{
+        if(!await window.PWADialogs.confirm("El archivo contiene datos personales de clientes. Guardalo en un lugar privado. ¿Descargar todas las reservas?"))return;
+        if(!authorized())throw Error("La sesión cambió.");
+        const {collection,getDocsFromServer}=state.firestore;
+        const snapshot=await getDocsFromServer(collection(state.db,"registrations"));
+        if(!authorized())throw Error("La sesión cambió.");
+        if(snapshot.metadata?.fromCache)throw Error("No se pudo confirmar el estado del servidor.");
+        const fields=["name","email","phone","tour","agendaId","meeting","date","people","duration","priceLabel","pricePerPerson","priceTotal","message","source","uid","status","deposit","paymentProvider","createdAt","depositConfirmedAt","capacityCounted","paymentMethod","paymentAlias","cancelledAt","rescheduledAt","updatedAt"];
+        const rows=snapshot.docs.map(item=>{
+            const data=item.data(),row={id:item.id};
+            for(const key of fields){
+                const value=data[key];
+                if(value===null||["string","number","boolean"].includes(typeof value))row[key]=value;
+                else if(typeof value?.toDate==="function")row[key]=value.toDate().toISOString();
+            }
+            return row;
+        });
+        const payload={format:"mago-tours-reservations-backup",version:1,exportedAt:new Date().toISOString(),reservations:rows};
+        const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"})),link=document.createElement("a");
+        link.href=url;link.download="reservas-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+        feedback.textContent="Archivo preparado: "+rows.length+" reservas. Guardalo de forma privada.";
+    }catch(error){feedback.textContent="No se pudo exportar. Comprobá la sesión y la conexión al servidor.";}
+    finally{button.disabled=false;}
+}
