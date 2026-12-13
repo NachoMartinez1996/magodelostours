@@ -130,6 +130,7 @@ function initShareTools() {
     const message = "¡Descubrí Rosario con otros ojos! Te invito a conocer El Mago de los Tours, recorridos guiados por la ciudad.";
     if (input) input.value = SHARE_URL;
     copyButton?.addEventListener("click", () => copyShareUrl(input));
+    document.getElementById("copy-share-message")?.addEventListener("click", () => copyShareUrl(input,message+"\n"+SHARE_URL));
     shareButton?.addEventListener("click", async () => {
         if (!navigator.share) { await copyShareUrl(input, message + "\n" + SHARE_URL); return; }
         try {
@@ -160,7 +161,24 @@ async function copyShareUrl(input, value = SHARE_URL) {
     }
 }
 
+// Solo textos voluntarios en la pestaña. No copiar datos de identidad ni pago.
+function restorePublicDrafts() {
+    for (const id of ['review','suggestion']) {
+        const form = document.getElementById(id+'-form');
+        if (!form) continue;
+        document.getElementById(id+'-text').value = '';
+        window.PWADrafts.attach(form,['tours',state.user?.uid||null,id],[id+'-text'],true);
+    }
+}
+function bookingDraft(tour) {
+    const form = document.getElementById('booking-form');
+    const agenda = getValue('booking-agenda-id');
+    document.getElementById('booking-message').value = '';
+    window.PWADrafts.attach(form,['tours',state.user?.uid||null,'reserva',agenda,tour],
+        ['booking-message','booking-people'],true);
+}
 function initForms() {
+    restorePublicDrafts();
     const bookingForm = document.getElementById("booking-form");
     const suggestionForm = document.getElementById("suggestion-form");
     const reviewForm = document.getElementById("review-form");
@@ -366,6 +384,8 @@ function handleTourSelection(tour, options = {}) {
     updateBookingPriceUI();
     updatePaymentInfo();
 
+    bookingDraft(tour);
+    updateBookingPriceUI();
     // focus name field for convenience
     document.getElementById('booking-name')?.focus();
 }
@@ -495,7 +515,17 @@ async function initFirebase() {
         import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-analytics.js`).then(async m=>{if(await m.isSupported())state.analytics=m.getAnalytics(state.app);}).catch(()=>{});
 
         authMod.onAuthStateChanged(state.auth, user => {
+            const changed = state.user?.uid !== user?.uid;
             state.user = user;
+            if (changed) {
+                document.getElementById('suggestion-form')?.reset();
+                document.getElementById('review-form')?.reset();
+                restorePublicDrafts();
+                window.PWADrafts.detach(document.getElementById('booking-form'));
+                pendingBooking = null;
+                resetBookingContext();
+                closeBookingModal();
+            }
             authUI?.updateAuthUI(user);
             autofillFromProfile(user);
         });
@@ -581,6 +611,7 @@ async function submitPendingBooking() {
         // Save reservation locally (IndexedDB preferred, fallback to localStorage)
         try {
             await saveReservationLocal(pendingBooking);
+            window.PWADrafts.clear(document.getElementById("booking-form"));
         } catch (e) {
             console.warn("No se pudo guardar la reserva localmente.", e);
         }
@@ -645,6 +676,7 @@ async function confirmReservationByEmail() {
     const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
     try {
         await saveReservationLocal(pendingBooking);
+        window.PWADrafts.clear(document.getElementById("booking-form"));
         if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
     } catch (e) {
         console.warn('No se pudo guardar localmente antes de enviar por e-mail', e);
@@ -684,6 +716,7 @@ async function confirmReservationByWhatsApp() {
     const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
     try {
         await saveReservationLocal(pendingBooking);
+        window.PWADrafts.clear(document.getElementById("booking-form"));
         if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
     } catch (e) {
         console.warn('No se pudo guardar localmente antes de enviar por WhatsApp', e);
@@ -1079,6 +1112,7 @@ async function handleSuggestionSubmit(event) {
             status: "new",
             createdAt: state.firestore.serverTimestamp()
         });
+        window.PWADrafts.clear(event.target);
         event.target.reset();
         feedback.textContent = "Sugerencia enviada. Gracias por sumar ideas.";
     } catch (error) {
@@ -1117,6 +1151,7 @@ async function handleReviewSubmit(event) {
             approved: false,
             createdAt: state.firestore.serverTimestamp()
         });
+        window.PWADrafts.clear(event.target);
         event.target.reset();
         // Re-populate reviewer name after reset for convenience
         const reviewNameInput = document.getElementById('review-name');

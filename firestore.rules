@@ -42,7 +42,12 @@ service cloud.firestore {
     }
 
     match /suggestions/{docId} {
-      allow create: if true;
+      allow create: if request.resource.data.keys().hasOnly(["name","contact","text","uid","status","createdAt"])
+        && request.resource.data.status == "new" && request.resource.data.createdAt == request.time
+        && (request.resource.data.uid == null || isOwner(request.resource.data.uid))
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 120
+        && request.resource.data.contact is string && request.resource.data.contact.size() > 0 && request.resource.data.contact.size() <= 254
+        && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000;
       allow read, update, delete: if isAdmin();
     }
 

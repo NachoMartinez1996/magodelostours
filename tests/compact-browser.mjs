@@ -17,7 +17,14 @@ try{
   await page.locator("#tour-grid + .list-pager button").last().click();
   const q=page.locator(".list-tools").filter({has:page.locator("input[placeholder='Nombre, barrio o tema']")}).locator("input");
   await q.fill("Carbonero");assert.equal(await page.locator("#tour-grid article").count(),1);
-  await page.locator("#tour-grid [data-reserve-tour]").click();await page.locator("#booking-name").waitFor({state:"visible"});await fits();await page.locator("#booking-modal-close").click();
+  await page.locator("#tour-grid [data-reserve-tour]").click();await page.locator("#booking-name").waitFor({state:"visible"});await fits();
+  await page.locator("#booking-message").fill("Pregunta de prueba");
+  await page.locator("#booking-name").fill("No almacenar");
+  await page.locator("#booking-modal-close").click();
+  await page.locator("#tour-grid [data-reserve-tour]").click();
+  assert.equal(await page.locator("#booking-message").inputValue(),"Pregunta de prueba");
+  assert.ok(await page.evaluate(()=>!JSON.stringify(sessionStorage).includes("No almacenar")));
+  await page.locator("#booking-modal-close").click();
   for(const name of ["inicio","agenda","comunidad","perfil","contacto"]){await page.locator("nav [data-view-link="+name+"]").click();await fits();}
   await page.locator('nav [data-view-link=perfil]').click();
   await page.locator('#auth-guest-panel').waitFor({state:'visible'});
@@ -30,7 +37,7 @@ try{
    const url=route.request().url();let body="";
    if(url.endsWith("firebase-app.js"))body="export const initializeApp=x=>x;";
    else if(url.endsWith("firebase-auth.js"))body="let cb; const auth={currentUser:null};export const getAuth=()=>auth;export const onAuthStateChanged=(a,f)=>{cb=f;queueMicrotask(()=>{auth.currentUser="+JSON.stringify({uid:"fake",email:ADMIN_EMAILS[0],emailVerified:true})+";f(auth.currentUser)});};export const signOut=()=>{auth.currentUser=null;cb(null)};";
-   else if(url.endsWith("firebase-firestore.js"))body=`export const getFirestore=()=>({});export const collection=(db,key)=>key;export const doc=(db,key,id)=>key+"/"+id;export const query=(c)=>c;export const orderBy=()=>0;export const getDoc=async()=>({exists:()=>false});export const getDocsFromServer=async key=>({metadata:{fromCache:false},docs:Array.from({length:100},(_,i)=>({id:"registrations"+i,data:()=>({name:"Visitante "+(i+1),tour:"Oroño",status:"pending",createdAt:{toDate:()=>new Date("2026-12-13T00:00:00Z")},privateToken:"no-exportar"})}))});export const onSnapshot=(key,cb)=>{const rows=key==="registrations"?Array.from({length:100},(_,i)=>({name:"Visitante "+(i+1),tour:i%2?"Alberdi":"Oroño",date:"2027-01-01",people:1,status:i%3?"pending":"cancelled",paymentMethod:i%2?"cash":"transfer"})):key==="agenda"?[{tour:"Alberdi",date:"2099-01-01",published:true,capacity:10}]:[];queueMicrotask(()=>cb(key.startsWith("siteConfig/")?{exists:()=>false}:{docs:rows.map((r,i)=>({id:key+i,data:()=>r})),empty:!rows.length,size:rows.length}));return ()=>{};};`;
+   else if(url.endsWith("firebase-firestore.js"))body=`export const getFirestore=()=>({});export const collection=(db,key)=>key;export const doc=(db,key,id)=>key+"/"+id;export const query=(c)=>c;export const orderBy=()=>0;export const getDoc=async()=>({exists:()=>false});export const getDocsFromServer=async key=>({metadata:{fromCache:false},docs:Array.from({length:100},(_,i)=>({id:"registrations"+i,data:()=>({name:"Visitante "+(i+1),tour:"Oroño",people:2,status:"pending",createdAt:{toDate:()=>new Date("2026-12-13T00:00:00Z")},privateToken:"no-exportar"})}))});export const onSnapshot=(key,cb)=>{const rows=key==="registrations"?Array.from({length:100},(_,i)=>({name:"Visitante "+(i+1),tour:i%2?"Alberdi":"Oroño",date:"2027-01-01",people:1,status:i%3?"pending":"cancelled",paymentMethod:i%2?"cash":"transfer"})):key==="agenda"?[{tour:"Alberdi",date:"2099-01-01",published:true,capacity:10}]:[];queueMicrotask(()=>cb(key.startsWith("siteConfig/")?{exists:()=>false}:{docs:rows.map((r,i)=>({id:key+i,data:()=>r})),empty:!rows.length,size:rows.length}));return ()=>{};};`;
    await route.fulfill({body,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}});
   });
   await page.goto(base+"/admin.html");await page.locator("#admin-panel").waitFor({state:"visible"});await page.locator("#admin-registrations-list .admin-record").first().waitFor();await fits();
@@ -47,6 +54,13 @@ try{
   assert.equal(backup.format,"mago-tours-reservations-backup");assert.equal(backup.reservations.length,100);assert.equal(backup.reservations[0].createdAt,"2026-12-13T00:00:00.000Z");assert.ok(!("privateToken" in backup.reservations[0]));await fits();
 
   await tools.locator("input").fill("");await tools.locator(".list-filter-fold summary").click();await tools.locator("label").filter({hasText:"Pago"}).locator("select").selectOption("efectivo");assert.match(await tools.locator(".list-count").innerText(),/50/);
+  await fits();
+  const review=page.locator('#admin-review-backup');
+  const upload=async payload=>review.setInputFiles({name:'demo.json', mimeType:'application/json',buffer:Buffer.from(JSON.stringify(payload))});
+  await upload({...backup,version:99});
+  await page.locator('#admin-export-feedback').filter({hasText:'inválida'}).waitFor();
+  await upload(backup);
+  await page.locator('#admin-export-feedback').filter({hasText:'Coinciden 100'}).waitFor();
   await fits();
   for(const v of ["catalogo","tarifas","agenda","pagos","comunidad","usuarios"]){if(width<=680)await page.locator("#admin-mobile-view").selectOption(v);else await page.locator("[data-admin-view="+v+"]").click();await fits();}
   await page.locator("#admin-logout").click();assert.equal(await page.locator("#admin-registrations-list .admin-record").count(),0);assert.deepEqual(errors,[]);await context.close();

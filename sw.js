@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.17";
+const VERSION_CACHE = "2.2.18";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -8,16 +8,17 @@ const APP_SHELL = HOME_SHELL;
 const shellFiles = [
     "./",
     "./index.html",
-    "./pwa-contact.js?v=1",
+    "./pwa-contact.js?v=1","./pwa-drafts.js?v=1",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.17",
+    "./style.css?v=2.2.18",
     "./script.js",
-    "./site.js?v=2.2.9",
-    "./pwa-update.js?v=3",
+    "./site.js?v=2.2.18",
+    "./pwa-update.js?v=4",
     "./pwa-dialogs.js?v=1",
     "./auth-system.js",
     "./admin.js",
+    "./reservation-backup.js",
     "./payment-service.js",
     "./catalog-data.js",
     "./list-ui.js",
@@ -282,4 +283,4 @@ self.addEventListener("fetch", event => {
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.17","notes":"El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.18","notes":"Se conservan textos pendientes por sesión. El panel administrativo permite verificar conflictos y cupos de una copia sin publicar cambios."});});

@@ -10,7 +10,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="Favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
-    <link rel="stylesheet" href="style.css?v=2.2.17">
+    <link rel="stylesheet" href="style.css?v=2.2.18">
 <script defer src="./pwa-dialogs.js?v=1"></script><script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script></head>
 <body class="tour-site admin-site">
     <header class="site-header">
@@ -152,7 +152,9 @@
             <section class="admin-section" data-admin-section="reservas">
                 <h2>Reservas e inscripciones</h2>
                 <p>Verificá el comprobante antes de registrar la seña. Solo entonces se confirman los lugares de una salida programada.</p>
-                <details class="admin-hint"><summary>Respaldo administrativo de reservas</summary><p>Descarga todas las reservas guardadas en el servidor, incluso las que no coincidan con los filtros. Incluye datos personales de clientes: guardá el archivo en un lugar privado. No modifica reservas ni cupos.</p><button type="button" id="admin-export-reservations" class="site-button site-button--small">Exportar reservas JSON</button><p id="admin-export-feedback" role="status" aria-live="polite"></p></details><div class="admin-list" id="admin-registrations-list"></div>
+                <details class="admin-hint"><summary>Respaldo administrativo de reservas</summary><p>Descarga todas las reservas guardadas en el servidor, incluso las que no coincidan con los filtros. Incluye datos personales de clientes: guardá el archivo en un lugar privado. No modifica reservas ni cupos.</p><button type="button" id="admin-export-reservations" class="site-button site-button--small">Exportar reservas JSON</button><label>Revisar una copia y conciliar cupos<input id="admin-review-backup" type="file" accept="application/json,.json" style="max-width:100%"></label>
+                <small>Solo se pueden recuperar pendientes sin cuenta, salida ni cobro, con confirmación. Los conflictos requieren revisión.</small>
+                <p id="admin-export-feedback" role="status" aria-live="polite"></p></details><div class="admin-list" id="admin-registrations-list"></div>
             </section>
 
             <section class="admin-section" data-admin-section="usuarios" hidden>
@@ -162,7 +164,7 @@
         </section>
     </main>
 
-    <div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><footer class="site-footer"><p>Panel de gestión · Versión 2.2.17</p></footer>
+    <div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><footer class="site-footer"><p>Panel de gestión · Versión 2.2.18</p></footer>
     <script type="module" src="admin.js"></script>
-<script defer src="./pwa-update.js?v=3"></script></body>
+<script defer src="./pwa-update.js?v=4"></script></body>
 </html>

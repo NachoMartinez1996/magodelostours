@@ -41,7 +41,7 @@
     function refresh(){
       const ready=Boolean(reg?.waiting&&navigator.serviceWorker.controller);
       if(!ready){banner.hidden=true;reopen.hidden=true;return;}
-      if(notesWorker!==reg.waiting){notesWorker=reg.waiting;notesRequest++;details.open=false;note.textContent='Consultá las novedades de esta versión.';}
+      if(notesWorker!==reg.waiting){notesWorker=reg.waiting;details.open=false;loadReleaseNotes(notesWorker);}
       const deferred=postponed===reg.waiting;
       banner.hidden=deferred;reopen.hidden=!deferred;
       document.getElementById('pwa-update-now').disabled=!navigator.onLine||applying;

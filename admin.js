@@ -1,3 +1,4 @@
+import {backupRow,parseReservations,reconcile,restorePending} from "./reservation-backup.js";
 import { mountList,clearList,foldCard,reservationStatus,safeStars } from "./list-ui.js";
 import { isAdminUser, firebaseConfig } from "./firebase-config.js";
 import { confirmManualDeposit, changeReservation } from "./payment-service.js";
@@ -34,6 +35,7 @@ async function initAdmin() {
 
         authMod.onAuthStateChanged(state.auth, user => {
             const isAdmin = isAdminUser(user);
+            setText("admin-export-feedback","");
             document.getElementById("admin-login").hidden = isAdmin;
             document.getElementById("admin-panel").hidden = !isAdmin;
 
@@ -76,6 +78,7 @@ function bindAdminEvents() {
         state.authFns.signOut(state.auth);
     });
 
+    document.getElementById("admin-review-backup").addEventListener("change",reviewReservations);
     document.getElementById("admin-export-reservations").addEventListener("click", exportReservations);
     bindCatalogSettings();
     document.getElementById("agenda-form")?.addEventListener("submit", handleAgendaSubmit);
@@ -588,21 +591,43 @@ async function exportReservations(){
         const {collection,getDocsFromServer}=state.firestore;
         const snapshot=await getDocsFromServer(collection(state.db,"registrations"));
         if(!authorized())throw Error("La sesión cambió.");
-        if(snapshot.metadata?.fromCache)throw Error("No se pudo confirmar el estado del servidor.");
-        const fields=["name","email","phone","tour","agendaId","meeting","date","people","duration","priceLabel","pricePerPerson","priceTotal","message","source","uid","status","deposit","paymentProvider","createdAt","depositConfirmedAt","capacityCounted","paymentMethod","paymentAlias","cancelledAt","rescheduledAt","updatedAt"];
-        const rows=snapshot.docs.map(item=>{
-            const data=item.data(),row={id:item.id};
-            for(const key of fields){
-                const value=data[key];
-                if(value===null||["string","number","boolean"].includes(typeof value))row[key]=value;
-                else if(typeof value?.toDate==="function")row[key]=value.toDate().toISOString();
-            }
-            return row;
-        });
+        if(snapshot.metadata?.fromCache!==false || snapshot.metadata.hasPendingWrites)throw Error("No se pudo confirmar el estado del servidor.");
+        const rows=snapshot.docs.map(backupRow);
         const payload={format:"mago-tours-reservations-backup",version:1,exportedAt:new Date().toISOString(),reservations:rows};
         const url=URL.createObjectURL(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"})),link=document.createElement("a");
         link.href=url;link.download="reservas-"+new Date().toISOString().slice(0,10)+".json";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
         feedback.textContent="Archivo preparado: "+rows.length+" reservas. Guardalo de forma privada.";
     }catch(error){feedback.textContent="No se pudo exportar. Comprobá la sesión y la conexión al servidor.";}
     finally{button.disabled=false;}
+}
+
+async function reviewReservations(event) {
+    const input=event.target, file=input.files[0], user=state.auth?.currentUser;
+    const authorized=()=>isAdminUser(state.auth?.currentUser) && state.auth.currentUser.uid===user?.uid;
+    const feedback=document.getElementById('admin-export-feedback');
+    input.value='';
+    if (!file || !authorized()) return;
+    input.disabled=true;
+    try {
+        let rows;
+        try { rows=parseReservations(JSON.parse(await file.text())); }
+        catch { feedback.textContent='Copia inválida. No se modificaron reservas.'; return; }
+        if (!authorized()) return;
+        const {collection,getDocsFromServer}=state.firestore;
+        const [live,agenda]=await Promise.all(['registrations','agenda'].map(key=>getDocsFromServer(collection(state.db,key))));
+        if (!authorized() || [live,agenda].some(s=>s.metadata?.fromCache!==false || s.metadata.hasPendingWrites)) throw Error();
+        const result=reconcile(rows,new Map(live.docs.map(d=>[d.id,backupRow(d)])),new Map(agenda.docs.map(d=>[d.id,d.data()])));
+        const summary=`Coinciden ${result.unchanged}. Conflictos ${result.conflicts}. Faltan ${result.missing.length}. Revisión manual ${result.review}. Salidas sin cupo verificable ${result.noCapacity}.`;
+        feedback.textContent=summary+' No se realizaron cambios.';
+        const n=result.candidates.length;
+        if (!n || n>400 || result.conflicts || result.review) {
+            if (result.missing.length) feedback.textContent+=' Revisá la conciliación antes de restaurar. No se ajustan señas ni cupos automáticamente.';
+            return;
+        }
+        if (!await window.PWADialogs.confirm(summary+` ¿Crear ${n} reservas pendientes sin cuenta, salida ni seña? No se reemplazan datos. Cancelá para exportar una copia previa.`)) return;
+        await restorePending(state,result.candidates,authorized);
+        if (authorized()) feedback.textContent=`Servidor confirmado. Se recuperaron ${n} reservas pendientes.`;
+    } catch {
+        if (authorized()) feedback.textContent='No se pudo confirmar la operación. Verificá la sesión, la conexión y las reservas antes de reintentar.';
+    } finally { input.disabled=false; }
 }

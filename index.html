@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.2.17">
+    <link rel="stylesheet" href="style.css?v=2.2.18">
 <script defer src="./pwa-dialogs.js?v=1"></script><script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script><style>
 #install-app-btn{display:none!important}
 #pwa-install-banner{--ib-accent:#0b5ea8;--ib-bg:#fffdf5;--ib-fg:#263544;--ib-border:#d8cbb2;--ib-on:#fff;box-sizing:border-box;flex-shrink:0;width:calc(100% - 24px);max-width:960px;margin:8px auto;padding:10px 12px;border:1px solid var(--ib-border);border-radius:12px;background:var(--ib-bg);color:var(--ib-fg);font:inherit;text-align:left}
@@ -27,7 +27,7 @@
 #pwa-install-banner .ib-copy{flex:1 1 155px;min-width:0}#pwa-install-banner strong{display:block;font-size:.94rem;color:var(--ib-accent)}#pwa-install-banner p{margin:3px 0;font-size:.8rem;line-height:1.4;color:var(--ib-fg)}
 #pwa-install-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;width:auto;max-width:100%;margin:0;padding:8px 12px;border-radius:8px;border:1px solid var(--ib-accent);background:var(--ib-accent);color:var(--ib-on);font:inherit;font-size:.85rem;font-weight:700;box-shadow:none;cursor:pointer}
 #pwa-install-action:focus-visible{outline:2px solid var(--ib-accent);outline-offset:3px}#pwa-install-guide{padding-top:8px;border-top:1px solid var(--ib-border);margin-top:8px}
-</style><script>(()=>{let pending=null,installedHere=false,busy=false;const modes=['standalone','minimal-ui','window-controls-overlay'].map(m=>matchMedia('(display-mode: '+m+')'));const installed=()=>installedHere||navigator.standalone===true||modes.some(m=>m.matches);const $=id=>document.getElementById(id);function render(){const b=$('pwa-install-banner');if(b)b.hidden=installed()||!window.isSecureContext||window.top!==window;const a=$('pwa-install-action');if(a)a.disabled=busy}window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pending=e;render()});window.addEventListener('appinstalled',()=>{installedHere=true;pending=null;render()});for(const m of modes){if(m.addEventListener)m.addEventListener('change',render);else m.addListener?.(render)}window.addEventListener('pageshow',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});function guide(){const g=$('pwa-install-guide'),a=$('pwa-install-action');const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);$('pwa-install-instructions').textContent=ios?'En Safari, tocá Compartir y elegí Añadir a pantalla de inicio.':'Abrí el menú del navegador y buscá Instalar aplicación o Añadir a pantalla de inicio. Si no aparece, puede que ya esté instalada o que tu navegador no lo admita.';g.hidden=!g.hidden;a.setAttribute('aria-expanded',String(!g.hidden))}document.addEventListener('DOMContentLoaded',()=>{$('pwa-install-action').addEventListener('click',async()=>{if(installed()||busy)return;if(!pending){guide();return}const p=pending;pending=null;busy=true;render();try{await p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted'){installedHere=true;$('pwa-install-guide').hidden=true;$('pwa-install-action').setAttribute('aria-expanded','false')}}catch{guide()}finally{busy=false;render()}});render()})})();</script></head>
+</style><script>(()=>{let pending=null,installedHere=false,busy=false;const modes=['standalone','minimal-ui','window-controls-overlay'].map(m=>matchMedia('(display-mode: '+m+')'));const installed=()=>installedHere||navigator.standalone===true||modes.some(m=>m.matches);const $=id=>document.getElementById(id);function render(){const b=$('pwa-install-banner');if(b)b.hidden=installed()||!window.isSecureContext||window.top!==window;const a=$('pwa-install-action');if(a)a.disabled=busy}window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pending=e;render()});window.addEventListener('appinstalled',()=>{installedHere=true;pending=null;render()});for(const m of modes){if(m.addEventListener)m.addEventListener('change',render);else m.addListener?.(render)}window.addEventListener('pageshow',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});function guide(){const g=$('pwa-install-guide'),a=$('pwa-install-action');const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);$('pwa-install-instructions').textContent=ios?'En Safari, tocá Compartir y elegí Añadir a pantalla de inicio.':'Abrí el menú del navegador y buscá Instalar aplicación o Añadir a pantalla de inicio. Si no aparece, puede que ya esté instalada o que tu navegador no lo admita.';g.hidden=!g.hidden;a.setAttribute('aria-expanded',String(!g.hidden))}document.addEventListener('DOMContentLoaded',()=>{$('pwa-install-action').addEventListener('click',async()=>{if(installed()||busy)return;if(!pending){guide();return}const p=pending;pending=null;busy=true;render();try{await p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted'){installedHere=true;$('pwa-install-guide').hidden=true;$('pwa-install-action').setAttribute('aria-expanded','false')}}catch{guide()}finally{busy=false;render()}});render()})})();</script><script src="./pwa-drafts.js?v=1"></script></head>
 <body class="tour-site">
     <header class="site-header" id="inicio">
         <a class="brand-mark" href="#inicio" data-view-link="inicio" aria-label="El Mago de los Tours">
@@ -423,15 +423,15 @@
                     <h3>Pedí o sugerí un recorrido</h3>
                     <label>
                         Nombre
-                        <input id="suggestion-name" type="text" required>
+                        <input id="suggestion-name" maxlength="120" type="text" required>
                     </label>
                     <label>
                         Email o WhatsApp
-                        <input id="suggestion-contact" type="text" required>
+                        <input id="suggestion-contact" maxlength="254" type="text" required>
                     </label>
                     <label>
                         Recorrido sugerido
-                        <textarea id="suggestion-text" rows="5" required placeholder="Tema, barrio, personaje o lugar que te gustaría recorrer."></textarea>
+                        <textarea id="suggestion-text" maxlength="4000" rows="5" required placeholder="Tema, barrio, personaje o lugar que te gustaría recorrer."></textarea>
                     </label>
                     <button class="site-button" type="submit">Enviar sugerencia</button>
                     <p class="form-feedback" id="suggestion-feedback" aria-live="polite"></p>
@@ -680,6 +680,7 @@
                     </label>
                     <div class="button-row">
                         <button class="site-button site-button--small" id="copy-share-link" type="button">Copiar enlace</button>
+                        <button class="site-button site-button--small" id="copy-share-message" type="button">Copiar texto y enlace</button>
                         <button class="site-button site-button--small site-button--light" id="native-share-link" type="button">Compartir</button>
                         <a class="site-button site-button--small site-button--light" href="share-qr.svg" download="el-mago-de-los-tours-qr.svg">Descargar QR</a>
                     </div>
@@ -697,9 +698,9 @@
             <strong>El Mago de los Tours</strong><br>
             Rosario a la Carta - con el apoyo de Rosario Te Guío
         </p>
-        <div class="version-tools"><small>Versión 2.2.17</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
+        <div class="version-tools"><small>Versión 2.2.18</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
     </footer>
 
-    <script type="module" src="site.js?v=2.2.9"></script>
-<script defer src="./pwa-update.js?v=3" data-update-button="check-update"></script><script defer src="./pwa-contact.js?v=1" data-app="El Mago de los Tours" data-version="2.2.17" data-whatsapp="5493413504208" data-telegram="+5493413504208" data-email="ignaciomartinez21@hotmail.com"></script></body>
+    <script type="module" src="site.js?v=2.2.18"></script>
+<script defer src="./pwa-update.js?v=4" data-update-button="check-update"></script><script defer src="./pwa-contact.js?v=1" data-app="El Mago de los Tours" data-version="2.2.18" data-whatsapp="5493413504208" data-telegram="+5493413504208" data-email="ignaciomartinez21@hotmail.com"></script></body>
 </html>
