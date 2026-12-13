@@ -19,6 +19,12 @@ try{
   await q.fill("Carbonero");assert.equal(await page.locator("#tour-grid article").count(),1);
   await page.locator("#tour-grid [data-reserve-tour]").click();await page.locator("#booking-name").waitFor({state:"visible"});await fits();await page.locator("#booking-modal-close").click();
   for(const name of ["inicio","agenda","comunidad","perfil","contacto"]){await page.locator("nav [data-view-link="+name+"]").click();await fits();}
+  await page.locator('nav [data-view-link=perfil]').click();
+  await page.locator('#auth-guest-panel').waitFor({state:'visible'});
+  await page.locator('[data-auth-tab=register]').click();
+  await page.locator('#auth-name').waitFor({state:'visible'});await fits();
+  await page.locator('[data-auth-tab=login]').click();await fits();
+
   await context.unroute("https://www.gstatic.com/firebasejs/**");
   await context.route("https://www.gstatic.com/firebasejs/**",async route=>{
    const url=route.request().url();let body="";

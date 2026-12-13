@@ -2941,3 +2941,25 @@ body.tour-site::before{display:none}
 :root[data-pwa-theme="dark"] .site-footer .version-tools button,
 :root[data-pwa-theme="dark"] .site-footer #pwa-update-check { color: #ffe19b; text-decoration: underline; }
 :root[data-pwa-theme="dark"] :is(.tour-hero,.site-footer) :is(a,button):focus-visible { outline: 3px solid #ffe19b; outline-offset: 3px; }
+
+/* Perfil: las columnas y los controles deben poder encogerse sin recortes. */
+.tour-site .profile-hub { grid-template-columns: minmax(0, 1fr); }
+.tour-site .profile-guest,
+.tour-site .profile-guest__intro,
+.tour-site .auth-card--premium,
+.tour-site .auth-form,
+.tour-site .auth-form label,
+.tour-site .input-with-icon__wrap,
+.tour-site .auth-tabs__btn { min-width: 0; max-width: 100%; }
+.tour-site .auth-card--premium { grid-template-columns: minmax(0, 1fr); }
+.tour-site .auth-form { grid-template-columns: minmax(0, 1fr); }
+.tour-site .auth-form input { box-sizing: border-box; width: 100%; min-width: 0; max-width: 100%; }
+.tour-site .auth-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tour-site .auth-tabs__btn, .tour-site .auth-google-btn, .tour-site .auth-submit-btn { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
+.tour-site .auth-google-btn svg { flex-shrink: 0; }
+.tour-site .profile-guest__intro, .tour-site .auth-feedback { overflow-wrap: anywhere; }
+@media (max-width: 680px) {
+    .tour-site .profile-guest, .tour-site #profile-panel-account { grid-template-columns: minmax(0, 1fr); }
+    .tour-site .auth-card--premium { padding: clamp(12px, 4vw, 20px); }
+    .tour-site .auth-tabs__btn { padding: 10px 6px; min-height: 44px; }
+}

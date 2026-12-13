@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.2.9">
+    <link rel="stylesheet" href="style.css?v=2.2.14">
 <script defer src="./pwa-dialogs.js?v=1"></script><script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script><style>
 #install-app-btn{display:none!important}
 #pwa-install-banner{--ib-accent:#0b5ea8;--ib-bg:#fffdf5;--ib-fg:#263544;--ib-border:#d8cbb2;--ib-on:#fff;box-sizing:border-box;flex-shrink:0;width:calc(100% - 24px);max-width:960px;margin:8px auto;padding:10px 12px;border:1px solid var(--ib-border);border-radius:12px;background:var(--ib-bg);color:var(--ib-fg);font:inherit;text-align:left}
@@ -697,7 +697,7 @@
             <strong>El Mago de los Tours</strong><br>
             Rosario a la Carta - con el apoyo de Rosario Te Guío
         </p>
-        <div class="version-tools"><small>Versión 2.2.13</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
+        <div class="version-tools"><small>Versión 2.2.14</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
     </footer>
 
     <script type="module" src="site.js?v=2.2.9"></script>

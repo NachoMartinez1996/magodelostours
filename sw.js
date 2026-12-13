@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.13";
+const VERSION_CACHE = "2.2.14";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -10,7 +10,7 @@ const shellFiles = [
     "./index.html",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.9",
+    "./style.css?v=2.2.14",
     "./script.js",
     "./site.js?v=2.2.9",
     "./pwa-update.js?v=3",
@@ -281,4 +281,4 @@ self.addEventListener("fetch", event => {
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.13","notes":"Se unificó la versión visible con la actualización y se incorporaron controles automáticos de publicación."});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.14","notes":"Corregimos el diseño móvil de Mi perfil: los formularios de ingreso y creación de cuenta se ajustan a pantallas pequeñas. También unificamos la versión del panel de gestión y los juegos."});});
