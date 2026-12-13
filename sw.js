@@ -1,7 +1,7 @@
-const VERSION_CACHE = "2.2.15";
+const VERSION_CACHE = "2.2.16";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
-const HOME_SHELL = "./index.html";
+const HOME_SHELL = "./index.html","./pwa-contact.js?v=1";
 const GAME_SHELL = "./juegos.html";
 const APP_SHELL = HOME_SHELL;
 
@@ -10,7 +10,7 @@ const shellFiles = [
     "./index.html",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.15",
+    "./style.css?v=2.2.16",
     "./script.js",
     "./site.js?v=2.2.9",
     "./pwa-update.js?v=3",
@@ -281,4 +281,4 @@ self.addEventListener("fetch", event => {
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.15","notes":"Mejoramos la vista móvil de Mi perfil y Contacto, incluso en pantallas de 320 píxeles, sin recortar formularios ni direcciones."});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.16","notes":"Agregamos un contacto técnico para sugerencias e informes de errores sin reemplazar las vías de consultas turísticas y reservas."});});

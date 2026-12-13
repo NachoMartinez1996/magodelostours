@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.2.15">
+    <link rel="stylesheet" href="style.css?v=2.2.16">
 <script defer src="./pwa-dialogs.js?v=1"></script><script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script><style>
 #install-app-btn{display:none!important}
 #pwa-install-banner{--ib-accent:#0b5ea8;--ib-bg:#fffdf5;--ib-fg:#263544;--ib-border:#d8cbb2;--ib-on:#fff;box-sizing:border-box;flex-shrink:0;width:calc(100% - 24px);max-width:960px;margin:8px auto;padding:10px 12px;border:1px solid var(--ib-border);border-radius:12px;background:var(--ib-bg);color:var(--ib-fg);font:inherit;text-align:left}
@@ -656,7 +656,7 @@
                 </div>
             </section>
 
-            <section class="site-section share-section" aria-labelledby="share-title">
+            <section class="site-section"><div class="section-copy"><h2>Mejoras de la aplicación</h2><p>Para sugerir cambios o informar errores de la webapp, escribile al desarrollador. Las consultas sobre recorridos y reservas conservan sus canales habituales.</p><button type="button" data-pwa-contact-open>Contacto y sugerencias sobre la aplicación</button></div></section><section class="site-section share-section" aria-labelledby="share-title">
                 <div class="section-copy">
                     <p class="site-eyebrow">Compartir</p>
                     <h2 id="share-title">Llevá la webapp a mano</h2>
@@ -697,9 +697,9 @@
             <strong>El Mago de los Tours</strong><br>
             Rosario a la Carta - con el apoyo de Rosario Te Guío
         </p>
-        <div class="version-tools"><small>Versión 2.2.15</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
+        <div class="version-tools"><small>Versión 2.2.16</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
     </footer>
 
     <script type="module" src="site.js?v=2.2.9"></script>
-<script defer src="./pwa-update.js?v=3" data-update-button="check-update"></script></body>
+<script defer src="./pwa-update.js?v=3" data-update-button="check-update"></script><script defer src="./pwa-contact.js?v=1" data-app="El Mago de los Tours" data-version="2.2.16" data-whatsapp="5493413504208" data-telegram="+5493413504208" data-email="ignaciomartinez21@hotmail.com"></script></body>
 </html>
