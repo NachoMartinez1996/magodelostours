@@ -2963,3 +2963,11 @@ body.tour-site::before{display:none}
     .tour-site .auth-card--premium { padding: clamp(12px, 4vw, 20px); }
     .tour-site .auth-tabs__btn { padding: 10px 6px; min-height: 44px; }
 }
+
+/* Las direcciones de contacto pueden ser más anchas que la pantalla. */
+.tour-site .contact-links, .tour-site .contact-links a { min-width: 0; max-width: 100%; }
+.tour-site .contact-links a { overflow-wrap: anywhere; white-space: normal; }
+@media (max-width: 680px) {
+  .tour-site .contact-section, .tour-site .share-section, .tour-site .intro-section, .tour-site .info-section { grid-template-columns: minmax(0, 1fr); }
+  .tour-site .contact-section > *, .tour-site .share-section > *, .tour-site .share-card, .tour-site .share-card input { min-width: 0; max-width: 100%; }
+}

@@ -11,3 +11,6 @@
 - Diagnóstico de CI: Mi perfil desbordaba 136 px en pantalla de 390 px.
 - Ajuste de grillas y controles de autenticación sin ocultar contenido; prueba ampliada a registro e ingreso.
 - Pendiente confirmar CI de la revisión y despliegue.
+
+## Corrección 2.2.15
+- El perfil pasó las comprobaciones de 390 px; la prueba continuó hasta detectar Contacto a 320 px. Se ajustaron sus columnas y el texto de enlaces. Pendiente confirmar la ejecución completa.
