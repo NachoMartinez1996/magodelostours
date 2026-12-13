@@ -11,7 +11,7 @@ try{
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:"block",...(width<=680?{isMobile:true,hasTouch:true,deviceScaleFactor:1}:{})});
   const page=await context.newPage(),errors=[];page.on("pageerror",e=>errors.push(e.message));
   await context.route("https://www.gstatic.com/firebasejs/**",r=>r.abort());
-  const fits=async()=>{const d=await page.evaluate(()=>({w:document.documentElement.clientWidth,s:document.documentElement.scrollWidth}));assert.ok(d.s<=d.w+1,"Desbordamiento "+width+" "+JSON.stringify(d));};
+  const fits=async()=>{const d=await page.evaluate(()=>{const w=document.documentElement.clientWidth,s=document.documentElement.scrollWidth;return {w,s,view:document.querySelector(".page-view.is-active")?.id,overflow:s>w+1?[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&getComputedStyle(e).visibility!=="hidden"}).slice(0,15).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:Math.round(e.getBoundingClientRect().right)})):[]}});assert.ok(d.s<=d.w+1,"Desbordamiento "+width+" "+JSON.stringify(d));};
   await page.goto(base+"/index.html#recorridos");await page.locator("#tour-grid + .list-pager").waitFor({state:"visible"});await fits();
   assert.equal(await page.locator("#tour-grid article").count(),width<=680?3:6);
   await page.locator("#tour-grid + .list-pager button").last().click();
