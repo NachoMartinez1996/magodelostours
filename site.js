@@ -34,6 +34,8 @@ initShareTools();
 restorePublicData();
 const gallery=document.querySelector(".gallery-grid");if(gallery)mountList(gallery,{selector:"img",search:false,size:6,mobileSize:3});
 initFirebase();
+    window.addEventListener("online",()=>void initFirebase());
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)void initFirebase();});
 
 function initViews() {
     const views = Array.from(document.querySelectorAll("[data-view]"));
@@ -478,6 +480,8 @@ function initPasswordToggles() {
 }
 
 async function initFirebase() {
+    if (initFirebase.loading || state.firebaseReady) return;
+    initFirebase.loading = true;
     try {
         const [appMod, authMod, firestoreMod] = await Promise.all([
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
@@ -487,6 +491,15 @@ async function initFirebase() {
 
         state.app = appMod.initializeApp(firebaseConfig);
         state.auth = authMod.getAuth(state.app);
+        try { await authMod.setPersistence(state.auth,authMod.browserLocalPersistence); }
+        catch (error) {
+            console.warn("Persistencia de sesión limitada",error);
+            if(!document.getElementById("auth-persistence-warning")){
+                const warning=document.createElement("p");warning.id="auth-persistence-warning";warning.setAttribute("role","status");warning.textContent="El navegador limita la sesión guardada. Es posible que debas ingresar nuevamente al cerrar la aplicación.";
+                const anchor=document.getElementById("auth-status");
+                if(anchor?.parentElement)anchor.parentElement.append(warning);else document.body.append(warning);
+            }
+        }
         state.db = firestoreMod.getFirestore(state.app);
         state.firestore = firestoreMod;
         state.authFns = authMod;
@@ -509,7 +522,7 @@ async function initFirebase() {
         restorePublicData();
         const authStatus = document.getElementById("auth-status");
         if (authStatus) authStatus.textContent = "No se pudo iniciar Firebase (" + (error.code || error.message || "sin detalle") + ").";
-    }
+    } finally { initFirebase.loading = false; }
 }
 
 async function handleBookingSubmit(event) {

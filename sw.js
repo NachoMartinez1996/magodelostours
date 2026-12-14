@@ -1,4 +1,4 @@
-const VERSION_CACHE = "2.2.18";
+const VERSION_CACHE = "2.2.19";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
@@ -11,7 +11,7 @@ const shellFiles = ["./pwa-latest.js?v=1",
     "./pwa-contact.js?v=1",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.18",
+    "./style.css?v=2.2.19",
     "./script.js",
     "./site.js?v=2.2.9",
     "./pwa-update.js?v=4",
@@ -282,4 +282,4 @@ self.addEventListener("fetch", event => {if(new URL(event.request.url).pathname=
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.18","notes":"La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos.","history":[["2.2.17","El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."],["2.2.18","La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos."]]});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.19","notes":"Conservamos explícitamente la sesión de Firebase en Mi cuenta, juegos y administración. Si la conexión inicial falla, se vuelve a intentar al regresar a la aplicación o recuperar internet, sin modificar los permisos.","history":[["2.2.17","El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."],["2.2.18","La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos."],["2.2.19","Conservamos explícitamente la sesión de Firebase en Mi cuenta, juegos y administración. Si la conexión inicial falla, se vuelve a intentar al regresar a la aplicación o recuperar internet, sin modificar los permisos."]]});});

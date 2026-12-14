@@ -340,6 +340,8 @@ function initializeApp() {
     // Try to initialize Firebase for global leaderboards, but always render local first
     try { renderLeaderboards(); } catch (e) { /* ignore */ }
     try { initFirebaseGames(); } catch (e) { /* ignore */ }
+    window.addEventListener("online",()=>void initFirebaseGames());
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)void initFirebaseGames();});
     try { updateGamesHeaderUI(); } catch (e) {}
 }
 
@@ -381,6 +383,8 @@ window.addEventListener('storage', event => {
 
 // Initialize Firebase (games page) to use Firestore leaderboards when available
 async function initFirebaseGames() {
+    if (initFirebaseGames.loading || gamesState.firebaseReady) return;
+    initFirebaseGames.loading = true;
     try {
         const [appMod, authMod, firestoreMod] = await Promise.all([
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
@@ -391,6 +395,15 @@ async function initFirebaseGames() {
 
         gamesState.app = appMod.initializeApp(cfg.firebaseConfig);
         gamesState.auth = authMod.getAuth(gamesState.app);
+        try { await authMod.setPersistence(gamesState.auth,authMod.browserLocalPersistence); }
+        catch (error) {
+            console.warn("Persistencia de sesión limitada",error);
+            if(!document.getElementById("auth-persistence-warning")){
+                const warning=document.createElement("p");warning.id="auth-persistence-warning";warning.setAttribute("role","status");warning.textContent="El navegador limita la sesión guardada. Es posible que debas ingresar nuevamente al cerrar la aplicación.";
+                const anchor=document.getElementById("games-user-name");
+                if(anchor?.parentElement)anchor.parentElement.append(warning);else document.body.append(warning);
+            }
+        }
         gamesState.db = firestoreMod.getFirestore(gamesState.app);
         gamesState.firestore = firestoreMod;
         gamesState.authFns = authMod;
@@ -406,7 +419,7 @@ async function initFirebaseGames() {
         subscribeLeaderboardsFirestore();
     } catch (error) {
         console.warn('Firebase para juegos no está disponible:', error);
-    }
+    } finally { initFirebaseGames.loading = false; }
 }
 
 function subscribeLeaderboardsFirestore() {

@@ -15,8 +15,12 @@ const state = {
 };
 
 initAdmin();
+    window.addEventListener("online",()=>void initAdmin());
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)void initAdmin();});
 
 async function initAdmin() {
+    if (initAdmin.loading || state.authFns) return;
+    initAdmin.loading = true;
     try {
         const [appMod, authMod, firestoreMod] = await Promise.all([
             import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-app.js`),
@@ -26,6 +30,15 @@ async function initAdmin() {
 
         const app = appMod.initializeApp(firebaseConfig);
         state.auth = authMod.getAuth(app);
+        try { await authMod.setPersistence(state.auth,authMod.browserLocalPersistence); }
+        catch (error) {
+            console.warn("Persistencia de sesión limitada",error);
+            if(!document.getElementById("auth-persistence-warning")){
+                const warning=document.createElement("p");warning.id="auth-persistence-warning";warning.setAttribute("role","status");warning.textContent="El navegador limita la sesión guardada. Es posible que debas ingresar nuevamente al cerrar la aplicación.";
+                const anchor=document.getElementById("admin-login-feedback");
+                if(anchor?.parentElement)anchor.parentElement.append(warning);else document.body.append(warning);
+            }
+        }
         state.db = firestoreMod.getFirestore(app);
         state.authFns = authMod;
         state.firestore = firestoreMod;
@@ -59,7 +72,7 @@ async function initAdmin() {
         });
     } catch (error) {
         setText("admin-login-feedback", "No se pudo cargar Firebase. Revisá conexión y configuración.");
-    }
+    } finally { initAdmin.loading = false; }
 }
 
 function bindAdminEvents() {
