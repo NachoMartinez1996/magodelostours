@@ -113,11 +113,11 @@ function initPwaInstallPrompt() {
 function registerServiceWorker() {
     const status=()=>setText("connection-status",navigator.onLine?"En línea":"Sin conexión");status();window.addEventListener("online",status);window.addEventListener("offline",status);
     if (!("serviceWorker" in navigator) || window.location.protocol === "file:") return;
-    document.getElementById("check-update")?.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.getRegistration("./");if(!reg)return;await reg.update();if(reg.waiting){reg.waiting.postMessage({type:"SKIP_WAITING"});setText("version-feedback","Aplicando actualización…");}else setText("version-feedback","Comprobación realizada. Si está descargando, volvé a comprobar.");}catch{setText("version-feedback","No se pudo comprobar.");}});
+    document.getElementById("check-update")?.addEventListener("click",async()=>{try{const reg=await navigator.serviceWorker.getRegistration("./");if(!reg)return;const offered=await PWALatest.check(reg);if(offered&&await window.PWADialogs.confirm("¿Instalar la última versión comprobada? Guardá primero cualquier formulario pendiente.",{title:"Actualizar aplicación",accept:"Actualizar",cancel:"Más tarde"})){const latest=await PWALatest.check(reg);if(latest!==offered){setText("version-feedback","La versión pendiente cambió. Revisá sus novedades.");return;}offered.postMessage({type:"SKIP_WAITING"});setText("version-feedback","Aplicando actualización…");}else if(!offered)setText("version-feedback","Ya tenés la última publicación comprobada.");}catch{setText("version-feedback","No se pudo comprobar.");}});
     let controlled=Boolean(navigator.serviceWorker.controller);navigator.serviceWorker.addEventListener("controllerchange",()=>{if(controlled)location.reload();controlled=true;});
 
     window.addEventListener("load", () => {
-        navigator.serviceWorker.register("./sw.js").catch(error => {
+        navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).catch(error => {
             console.warn("No se pudo registrar el service worker.", error);
         });
     });

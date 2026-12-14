@@ -1,20 +1,20 @@
-const VERSION_CACHE = "2.2.17";
+const VERSION_CACHE = "2.2.18";
 const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
 const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
 const GAME_SHELL = "./juegos.html";
 const APP_SHELL = HOME_SHELL;
 
-const shellFiles = [
+const shellFiles = ["./pwa-latest.js?v=1",
     "./",
     "./index.html",
     "./pwa-contact.js?v=1",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.17",
+    "./style.css?v=2.2.18",
     "./script.js",
     "./site.js?v=2.2.9",
-    "./pwa-update.js?v=3",
+    "./pwa-update.js?v=4",
     "./pwa-dialogs.js?v=1",
     "./auth-system.js",
     "./admin.js",
@@ -200,7 +200,7 @@ function createOfflineFallback() {
 self.addEventListener("install", event => {
     event.waitUntil(
         caches.open(CACHE_SHELL)
-            .then(cache => cache.addAll(shellFiles))
+            .then(cache => cache.addAll(shellFiles.map(path=>new Request(new URL(path,self.registration.scope),{cache:'reload'}))))
     );
 });
 
@@ -229,7 +229,7 @@ self.addEventListener("activate", event => {
     );
 });
 
-self.addEventListener("fetch", event => {
+self.addEventListener("fetch", event => {if(new URL(event.request.url).pathname===new URL("pwa-release.json",self.registration.scope).pathname)return;
     const { request } = event;
 
     const url = new URL(request.url);
@@ -282,4 +282,4 @@ self.addEventListener("fetch", event => {
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.17","notes":"El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.18","notes":"La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos.","history":[["2.2.17","El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."],["2.2.18","La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos."]]});});
