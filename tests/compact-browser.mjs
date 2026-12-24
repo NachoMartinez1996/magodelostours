@@ -13,6 +13,10 @@ try{
   await context.route("https://www.gstatic.com/firebasejs/**",r=>r.abort());
   const fits=async()=>{const d=await page.evaluate(()=>{const w=document.documentElement.clientWidth,s=document.documentElement.scrollWidth;return {w,s,view:document.querySelector(".page-view.is-active")?.id,overflow:s>w+1?[...document.querySelectorAll("body *")].filter(e=>{const r=e.getBoundingClientRect();return r.width&&r.right>w+1&&getComputedStyle(e).visibility!=="hidden"}).slice(0,15).map(e=>({tag:e.tagName,id:e.id,cls:String(e.className),right:Math.round(e.getBoundingClientRect().right)})):[]}});assert.ok(d.s<=d.w+1,"Desbordamiento "+width+" "+JSON.stringify(d));};
   await page.goto(base+"/index.html#recorridos");await page.locator("#tour-grid + .list-pager").waitFor({state:"visible"});await fits();
+  assert.equal(await page.locator("#pwa-dock").evaluate(e=>getComputedStyle(e).position),"fixed");
+  assert.ok(Math.abs(await page.locator("#pwa-dock").evaluate(e=>innerHeight-e.getBoundingClientRect().bottom))<2);
+  await page.locator("#pwa-settings-open").click();await page.locator("#pwa-settings-menu[open]").waitFor();await fits();await page.locator("#pwa-settings-close").click();
+  await page.locator("#pwa-share-open").click();await page.locator("#pwa-share-menu[open]").waitFor();await fits();await page.locator("#pwa-share-close").click();
   assert.equal(await page.locator("#tour-grid article").count(),width<=680?3:6);
   await page.locator("#tour-grid + .list-pager button").last().click();
   const q=page.locator(".list-tools").filter({has:page.locator("input[placeholder='Nombre, barrio o tema']")}).locator("input");

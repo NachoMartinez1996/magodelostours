@@ -2,6 +2,8 @@ name: Mago de los Tours - quality
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read

@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es-Ar">
-<head><meta name="pwa-version" content="2.2.20"><script src="./pwa-latest.js?v=1"></script>
+<head><meta name="pwa-version" content="2.2.21"><script src="./pwa-latest.js?v=1"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
@@ -16,7 +16,7 @@
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="style.css?v=2.2.20">
+    <link rel="stylesheet" href="style.css?v=2.2.21">
 <script defer src="./pwa-dialogs.js?v=1"></script><script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script><style>
 #install-app-btn{display:none!important}
 #pwa-install-banner{--ib-accent:#0b5ea8;--ib-bg:#fffdf5;--ib-fg:#263544;--ib-border:#d8cbb2;--ib-on:#fff;box-sizing:border-box;flex-shrink:0;width:calc(100% - 24px);max-width:960px;margin:8px auto;padding:10px 12px;border:1px solid var(--ib-border);border-radius:12px;background:var(--ib-bg);color:var(--ib-fg);font:inherit;text-align:left}
@@ -27,7 +27,34 @@
 #pwa-install-banner .ib-copy{flex:1 1 155px;min-width:0}#pwa-install-banner strong{display:block;font-size:.94rem;color:var(--ib-accent)}#pwa-install-banner p{margin:3px 0;font-size:.8rem;line-height:1.4;color:var(--ib-fg)}
 #pwa-install-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;width:auto;max-width:100%;margin:0;padding:8px 12px;border-radius:8px;border:1px solid var(--ib-accent);background:var(--ib-accent);color:var(--ib-on);font:inherit;font-size:.85rem;font-weight:700;box-shadow:none;cursor:pointer}
 #pwa-install-action:focus-visible{outline:2px solid var(--ib-accent);outline-offset:3px}#pwa-install-guide{padding-top:8px;border-top:1px solid var(--ib-border);margin-top:8px}
-</style><script>(()=>{let pending=null,installedHere=false,busy=false;const modes=['standalone','minimal-ui','window-controls-overlay'].map(m=>matchMedia('(display-mode: '+m+')'));const installed=()=>installedHere||navigator.standalone===true||modes.some(m=>m.matches);const $=id=>document.getElementById(id);function render(){const b=$('pwa-install-banner');if(b)b.hidden=installed()||!window.isSecureContext||window.top!==window;const a=$('pwa-install-action');if(a)a.disabled=busy}window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pending=e;render()});window.addEventListener('appinstalled',()=>{installedHere=true;pending=null;render()});for(const m of modes){if(m.addEventListener)m.addEventListener('change',render);else m.addListener?.(render)}window.addEventListener('pageshow',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});function guide(){const g=$('pwa-install-guide'),a=$('pwa-install-action');const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);$('pwa-install-instructions').textContent=ios?'En Safari, tocá Compartir y elegí Añadir a pantalla de inicio.':'Abrí el menú del navegador y buscá Instalar aplicación o Añadir a pantalla de inicio. Si no aparece, puede que ya esté instalada o que tu navegador no lo admita.';g.hidden=!g.hidden;a.setAttribute('aria-expanded',String(!g.hidden))}document.addEventListener('DOMContentLoaded',()=>{$('pwa-install-action').addEventListener('click',async()=>{if(installed()||busy)return;if(!pending){guide();return}const p=pending;pending=null;busy=true;render();try{await p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted'){installedHere=true;$('pwa-install-guide').hidden=true;$('pwa-install-action').setAttribute('aria-expanded','false')}}catch{guide()}finally{busy=false;render()}});render()})})();</script></head>
+</style><script>(()=>{let pending=null,installedHere=false,busy=false;const modes=['standalone','minimal-ui','window-controls-overlay'].map(m=>matchMedia('(display-mode: '+m+')'));const installed=()=>installedHere||navigator.standalone===true||modes.some(m=>m.matches);const $=id=>document.getElementById(id);function render(){const b=$('pwa-install-banner');if(b)b.hidden=installed()||!window.isSecureContext||window.top!==window;const a=$('pwa-install-action');if(a)a.disabled=busy}window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();pending=e;render()});window.addEventListener('appinstalled',()=>{installedHere=true;pending=null;render()});for(const m of modes){if(m.addEventListener)m.addEventListener('change',render);else m.addListener?.(render)}window.addEventListener('pageshow',render);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});function guide(){const g=$('pwa-install-guide'),a=$('pwa-install-action');const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);$('pwa-install-instructions').textContent=ios?'En Safari, tocá Compartir y elegí Añadir a pantalla de inicio.':'Abrí el menú del navegador y buscá Instalar aplicación o Añadir a pantalla de inicio. Si no aparece, puede que ya esté instalada o que tu navegador no lo admita.';g.hidden=!g.hidden;a.setAttribute('aria-expanded',String(!g.hidden))}document.addEventListener('DOMContentLoaded',()=>{$('pwa-install-action').addEventListener('click',async()=>{if(installed()||busy)return;if(!pending){guide();return}const p=pending;pending=null;busy=true;render();try{await p.prompt();const choice=await p.userChoice;if(choice?.outcome==='accepted'){installedHere=true;$('pwa-install-guide').hidden=true;$('pwa-install-action').setAttribute('aria-expanded','false')}}catch{guide()}finally{busy=false;render()}});render()})})();</script><style>/* PWA-Standards 1.6 · pie fijo compacto */ 
+#pwa-dock{position:fixed!important;inset:auto 0 0!important;z-index:80;display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem .6rem;width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;margin:0!important;padding:.45rem max(.6rem,env(safe-area-inset-right)) calc(.45rem + env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left))!important;border:0!important;border-top:1px solid var(--line,var(--border,#8d919b))!important;border-radius:0!important;background:var(--panel,var(--card,Canvas))!important;color:var(--ink,var(--text,CanvasText))!important;box-shadow:0 -3px 16px #0002;font:inherit;text-align:center}
+#pwa-dock button{font:inherit;font-size:.8rem;min-height:44px;max-width:100%;margin:0!important;padding:.35rem .65rem!important;white-space:normal;line-height:1.2;border:1px solid var(--line,var(--border,#8d919b));border-radius:.55rem;color:inherit;background:transparent;cursor:pointer;text-decoration:none}
+#pwa-dock .pwa-dock-version{font-size:.76rem;font-weight:650;white-space:nowrap;max-width:100%;margin:0!important}
+#pwa-dock-feedback{flex-basis:100%;font-size:.76rem;margin:0;overflow-wrap:anywhere}#pwa-dock-feedback:empty{display:none}
+#pwa-settings-menu{box-sizing:border-box;width:min(94vw,32rem);max-height:85dvh;overflow:auto;padding:1rem;border:1px solid var(--line,var(--border,#8d919b));border-radius:.9rem;background:var(--panel,var(--card,Canvas));color:var(--ink,var(--text,CanvasText));margin:auto}
+#pwa-settings-menu::backdrop{background:#0008}#pwa-settings-menu:not([open]){display:none!important}#pwa-settings-menu .pwa-menu-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.65rem}#pwa-settings-menu .pwa-menu-head h2{margin:0;font-size:1.15rem}#pwa-settings-menu > *{max-width:100%;min-width:0;overflow-wrap:anywhere}#pwa-settings-menu footer:not(#pwa-dock),#pwa-settings-menu #pwa-install-banner,#pwa-settings-menu #installBanner{position:static!important;inset:auto!important;margin:.5rem 0!important;width:auto!important;max-width:100%!important;transform:none!important;box-shadow:none!important}
+#pwa-settings-menu #pwa-install-banner[hidden],#pwa-settings-menu #installBanner[hidden]{display:none!important}#pwa-settings-menu button{min-height:44px}body.pwa-has-dock{padding-bottom:calc(var(--pwa-dock-base,0px) + var(--pwa-dock-height,74px))!important;scroll-padding-bottom:var(--pwa-dock-height,74px)}html.pwa-has-dock-root{scroll-padding-bottom:var(--pwa-dock-height,74px)}
+#pwa-update-banner,#pwa-update-reopen,#update-banner,#update-reopen,#updateBanner,#updateReopen{bottom:calc(var(--pwa-dock-height,74px) + .6rem)!important}
+@media(max-width:480px){#pwa-dock{gap:.25rem;padding-top:.3rem!important}#pwa-dock button{padding:.3rem .45rem!important;font-size:.74rem}#pwa-dock .pwa-dock-version{font-size:.7rem}}
+@media print{#pwa-dock,#pwa-settings-menu{display:none!important}body.pwa-has-dock{padding-bottom:0!important}}
+
+#pwa-dock .pwa-dock-status{font-size:.76rem;flex-basis:100%;margin:0;overflow-wrap:anywhere}#pwa-dock .pwa-dock-status:empty{display:none}
+#pwa-dock{z-index:50;background:var(--pwa-tone-82,#f6f5f1)!important;color:var(--ink)!important}
+:root[data-pwa-theme="dark"] #pwa-dock{background:#0e2035!important;color:#dce8f4!important}
+#pwa-settings-menu,#pwa-share-menu{background:var(--pwa-tone-82,#f6f5f1);color:var(--ink)}
+:root[data-pwa-theme="dark"] #pwa-settings-menu,:root[data-pwa-theme="dark"] #pwa-share-menu{background:#172536;color:#edf3fa}
+#pwa-share-menu{box-sizing:border-box;width:min(94vw,32rem);max-height:85dvh;overflow:auto;padding:1rem;border:1px solid var(--line,var(--border,#8d919b));border-radius:.9rem;margin:auto}
+#pwa-share-menu::backdrop{background:#0008}#pwa-share-menu:not([open]){display:none!important}
+#pwa-share-menu .share-section{display:block!important;margin:0;padding:.5rem 0;width:100%;max-width:100%;min-width:0}
+#pwa-share-menu .share-card{max-width:100%;min-width:0;box-sizing:border-box}
+#pwa-share-menu .share-qr-frame{max-width:100%}
+#pwa-share-menu .share-qr-frame img{max-width:100%;height:auto}
+#pwa-share-menu .button-row{flex-wrap:wrap}
+#pwa-dock #connection-status{flex-basis:auto;white-space:nowrap}
+#pwa-settings-menu .site-section{display:block;max-width:100%;width:100%;padding:.5rem 0;margin:0}
+#pwa-settings-menu .site-section .section-copy{max-width:100%;width:100%}
+</style></head>
 <body class="tour-site">
     <header class="site-header" id="inicio">
         <a class="brand-mark" href="#inicio" data-view-link="inicio" aria-label="El Mago de los Tours">
@@ -59,7 +86,7 @@
         <button class="site-button site-button--small site-button--light install-button" id="install-app-btn" type="button" hidden>
             Instalar app
         </button>
-    </header><aside id="pwa-install-banner" hidden aria-label="Instalar El Mago de los Tours"><div class="ib-row"><div class="ib-copy"><strong>Instalá El Mago de los Tours</strong><p>Abrila desde su icono, sin buscar la pestaña. Instalarla suele añadir poco espacio; las fotos y otros contenidos guardados sin conexión también ocupan lugar.</p></div><button id="pwa-install-action" type="button" aria-controls="pwa-install-guide" aria-expanded="false">Instalar aplicación</button></div><div id="pwa-install-guide" hidden role="status"><p id="pwa-install-instructions"></p></div></aside>
+    </header>
 
     <main>
         <div class="page-view is-active" id="view-inicio" data-view="inicio">
@@ -656,7 +683,16 @@
                 </div>
             </section>
 
-            <section class="site-section"><div class="section-copy"><h2>Mejoras de la aplicación</h2><p>Para sugerir cambios o informar errores de la webapp, escribile al desarrollador. Las consultas sobre recorridos y reservas conservan sus canales habituales.</p><button type="button" data-pwa-contact-open>Contacto y sugerencias sobre la aplicación</button></div></section><section class="site-section share-section" aria-labelledby="share-title">
+            
+        </div>
+    </main><div class="site-footer" role="contentinfo">
+        <img src="Logos/LogoGemini.png" alt="">
+        <p>
+            <strong>El Mago de los Tours</strong><br>
+            Rosario a la Carta - con el apoyo de Rosario Te Guío
+        </p>
+        
+    </div><footer id="pwa-dock" aria-label="Controles de la aplicación"><span class="pwa-dock-version">Versión 2.2.21</span><button id="pwa-share-open" type="button" aria-haspopup="dialog">Compartir</button><button type="button" id="check-update">Buscar actualización</button><button id="pwa-settings-open" type="button" aria-haspopup="dialog">Preferencias</button><span id="connection-status" role="status" class="pwa-dock-status"></span><p id="version-feedback" aria-live="polite" class="pwa-dock-status"></p></footer><dialog id="pwa-settings-menu" aria-labelledby="pwa-settings-title"><div class="pwa-menu-head"><h2 id="pwa-settings-title">Preferencias y ayuda</h2><button id="pwa-settings-close" type="button">Cerrar</button></div><div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><aside id="pwa-install-banner" hidden aria-label="Instalar El Mago de los Tours"><div class="ib-row"><div class="ib-copy"><strong>Instalá El Mago de los Tours</strong><p>Abrila desde su icono, sin buscar la pestaña. Instalarla suele añadir poco espacio; las fotos y otros contenidos guardados sin conexión también ocupan lugar.</p></div><button id="pwa-install-action" type="button" aria-controls="pwa-install-guide" aria-expanded="false">Instalar aplicación</button></div><div id="pwa-install-guide" hidden role="status"><p id="pwa-install-instructions"></p></div></aside><section class="site-section"><div class="section-copy"><h2>Mejoras de la aplicación</h2><p>Para sugerir cambios o informar errores de la webapp, escribile al desarrollador. Las consultas sobre recorridos y reservas conservan sus canales habituales.</p><button type="button" data-pwa-contact-open>Contacto y sugerencias sobre la aplicación</button></div></section><details id="pwa-offline-readiness" style="margin:1rem auto;padding:.8rem;max-width:64rem;border:1px solid currentColor;border-radius:.65rem"><summary>Preparación sin conexión: comprobando…</summary><p role="status" data-offline-status>Revisando recursos locales.</p><ul data-offline-missing hidden></ul><p>Información pública, imágenes incluidas y borradores locales. Reservas, perfil, reseñas, pagos y envío de mensajes requieren conexión y, cuando corresponde, sesión autorizada.</p><button type="button">Volver a comprobar</button></details></dialog><dialog id="pwa-share-menu" aria-labelledby="share-title"><button id="pwa-share-close" type="button">Cerrar</button><section class="site-section share-section" aria-labelledby="share-title">
                 <div class="section-copy">
                     <p class="site-eyebrow">Compartir</p>
                     <h2 id="share-title">Llevá la webapp a mano</h2>
@@ -685,21 +721,12 @@
                     </div>
                     <p class="form-feedback" id="share-feedback" aria-live="polite"></p>
                 </article>
-            </section>
-        </div>
-    </main>
+            </section></dialog>
 
     <div class="booking-modal-backdrop" id="booking-modal-backdrop" hidden></div>
 
-    <div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><footer class="site-footer">
-        <img src="Logos/LogoGemini.png" alt="">
-        <p>
-            <strong>El Mago de los Tours</strong><br>
-            Rosario a la Carta - con el apoyo de Rosario Te Guío
-        </p>
-        <div class="version-tools"><small>Versión 2.2.20</small> · <span id="connection-status" role="status"></span> · <button type="button" id="check-update">Buscar actualización</button><p id="version-feedback" aria-live="polite"></p></div>
-    </footer>
+    
 
     <script type="module" src="site.js?v=2.2.9"></script>
-<script defer src="./pwa-update.js?v=4" data-update-button="check-update"></script><script defer src="./pwa-contact.js?v=1" data-app="El Mago de los Tours" data-version="2.2.20" data-whatsapp="5493413504208" data-telegram="+5493413504208" data-email="ignaciomartinez21@hotmail.com"></script><details id="pwa-offline-readiness" style="margin:1rem auto;padding:.8rem;max-width:64rem;border:1px solid currentColor;border-radius:.65rem"><summary>Preparación sin conexión: comprobando…</summary><p role="status" data-offline-status>Revisando recursos locales.</p><ul data-offline-missing hidden></ul><p>Información pública, imágenes incluidas y borradores locales. Reservas, perfil, reseñas, pagos y envío de mensajes requieren conexión y, cuando corresponde, sesión autorizada.</p><button type="button">Volver a comprobar</button></details><script defer src="./pwa-offline.js"></script></body>
+<script defer src="./pwa-update.js?v=4" data-update-button="check-update"></script><script defer src="./pwa-contact.js?v=1" data-app="El Mago de los Tours" data-version="2.2.21" data-whatsapp="5493413504208" data-telegram="+5493413504208" data-email="ignaciomartinez21@hotmail.com"></script><script defer src="./pwa-offline.js"></script><script>(()=>{const $=id=>document.getElementById(id),dock=$('pwa-dock'),menu=$('pwa-settings-menu'),open=$('pwa-settings-open'),close=$('pwa-settings-close');if(!dock||!menu)return;open.onclick=()=>menu.showModal();close.onclick=()=>menu.close();menu.addEventListener('close',()=>open.focus());const base=getComputedStyle(document.body).paddingBottom;document.body.style.setProperty('--pwa-dock-base',base);document.body.classList.add('pwa-has-dock');document.documentElement.classList.add('pwa-has-dock-root');function measure(){document.documentElement.style.setProperty('--pwa-dock-height',Math.ceil(dock.getBoundingClientRect().height)+'px')}measure();if('ResizeObserver'in window)new ResizeObserver(measure).observe(dock);window.addEventListener('resize',measure)})();</script><script>(()=>{const $=id=>document.getElementById(id),d=$('pwa-share-menu'),o=$('pwa-share-open');o.onclick=()=>d.showModal();$('pwa-share-close').onclick=()=>d.close();d.addEventListener('close',()=>o.focus())})();</script></body>
 </html>
