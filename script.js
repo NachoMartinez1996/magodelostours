@@ -1,6 +1,6 @@
-﻿// Data - Logo Sources
+// Data - Logo Sources
 const logoSources = ["Logos/LogoGemini.png"];
-const APP_SHELL_CACHE_PREFIX = "rosario-shell-";
+const APP_SHELL_CACHE_PREFIX = "magodelostours-shell-";
 const UPDATE_APPLIED_FLAG = "el-mago-tours-games-updated";
 const OFFLINE_REQUIRED_FILES = [
     "./juegos.html",
@@ -23,8 +23,9 @@ const gamesState = {
     firestore: null,
     authFns: null,
     user: null,
-    firebaseReady: false
+    firebaseReady: false, authResolved: false
 };
+let scoreSync=null, gameAuthEpoch=0;
 
 // Memory Game Data
 const memoryData = [
@@ -340,21 +341,18 @@ function initializeApp() {
     // Try to initialize Firebase for global leaderboards, but always render local first
     try { renderLeaderboards(); } catch (e) { /* ignore */ }
     try { initFirebaseGames(); } catch (e) { /* ignore */ }
-    window.addEventListener("online",()=>void initFirebaseGames());
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)void initFirebaseGames();});
+    window.addEventListener("online",()=>{void initFirebaseGames();void flushScores();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine){void initFirebaseGames();void flushScores();}});
     try { updateGamesHeaderUI(); } catch (e) {}
 }
 
-// Update header user area on juegos.html using gamesState or localStorage.authUser
+// Identity comes only from Firebase; old global authUser is never used for authorization.
 function updateGamesHeaderUI() {
     const nameEl = document.getElementById('games-user-name');
     const actionBtn = document.getElementById('games-user-action');
     if (!nameEl || !actionBtn) return;
 
-    let user = gamesState.user;
-    if (!user && !gamesState.firebaseReady) {
-        try { user = JSON.parse(localStorage.getItem('authUser') || 'null'); } catch (e) { user = null; }
-    }
+    const user = gamesState.authResolved ? gamesState.user : null;
 
     if (user && (user.uid || user.email)) {
         const display = user.displayName || user.email || user.name || 'Usuario';
@@ -366,7 +364,7 @@ function updateGamesHeaderUI() {
                     await gamesState.authFns.signOut(gamesState.auth);
                 } catch (e) { console.warn('Error en signOut:', e); }
             }
-            try { localStorage.removeItem('authUser'); } catch (e) {}
+
             updateGamesHeaderUI();
             window.location.href = 'index.html#perfil';
         };
@@ -377,9 +375,7 @@ function updateGamesHeaderUI() {
     }
 }
 
-window.addEventListener('storage', event => {
-    if (event.key === 'authUser') updateGamesHeaderUI();
-});
+
 
 // Initialize Firebase (games page) to use Firestore leaderboards when available
 async function initFirebaseGames() {
@@ -411,8 +407,12 @@ async function initFirebaseGames() {
 
         // Track auth state so we only allow writes when user is authenticated with Firebase
         authMod.onAuthStateChanged(gamesState.auth, user => {
+            const changed=(gamesState.user?.uid||null)!==(user?.uid||null);
             gamesState.user = user;
+            gamesState.authResolved=true;
+            if(changed){gameAuthEpoch++;resetMemoryGame();resetChallengeGame();renderLeaderboardTable("memory","leaderboard-memory");renderLeaderboardTable("challenge","leaderboard-challenge");}
             try { updateGamesHeaderUI(); } catch (e) {}
+            void flushScores();void renderLeaderboards();
         });
 
         // Subscribe to realtime leaderboards updates
@@ -445,82 +445,45 @@ function subscribeLeaderboardsFirestore() {
     }
 }
 
-// --- Leaderboard helpers (localStorage-backed) ---
-function getAuthUserFromLocal() {
-    try {
-        const raw = localStorage.getItem('authUser');
-        if (!raw) return null;
-        return JSON.parse(raw);
-    } catch (e) {
-        return null;
-    }
+// Personal offline scores have app+UID keys. Historic shared keys are retained but never guessed or uploaded.
+function scoreKey(game,uid){return "magodelostours:scores:"+encodeURIComponent(uid)+":"+game;}
+function loadLeaderboard(game,uid=gamesState.user?.uid) {
+    if(!uid)return [];
+    const entries=JSON.parse(localStorage.getItem(scoreKey(game,uid))||"[]");
+    if(!Array.isArray(entries)||entries.some(r=>r.uid!==uid||typeof r.id!=="string"))throw Error("Puntajes locales incompletos; no se descartaron.");
+    return entries;
 }
-
-function loadLeaderboard(game) {
-    try {
-        const raw = localStorage.getItem('leaderboard_' + game) || '[]';
-        return JSON.parse(raw);
-    } catch (e) {
-        return [];
-    }
-}
-
-function saveLeaderboard(game, entries) {
-    try {
-        localStorage.setItem('leaderboard_' + game, JSON.stringify(entries));
-    } catch (e) {
-        console.warn('No se pudo guardar leaderboard', e);
-    }
-}
-// Fallback local save (keeps previous behavior)
-async function addScoreLocal(game, scoreValue, details = {}) {
-    const user = getAuthUserFromLocal();
-    if (!user) return false;
-    const entries = loadLeaderboard(game);
-    const entry = {
-        id: Date.now().toString(36) + Math.random().toString(36).slice(2,8),
-        uid: user.uid || null,
-        name: (user.displayName || 'Jugador').slice(0, 80),
-        score: Number(scoreValue) || 0,
-        details: details || {},
-        when: new Date().toISOString()
-    };
-    entries.push(entry);
-    // sort: higher score first
-    entries.sort((a,b) => b.score - a.score);
-    // keep top 50
-    saveLeaderboard(game, entries.slice(0, 50));
-    return true;
-}
-
-// Primary addScore: try Firestore when available and user is authenticated there,
-// otherwise fall back to local storage.
-async function addScore(game, scoreValue, details = {}) {
-    // If Firestore is available, prefer writing there (requires Firebase Auth)
-    if (gamesState.firebaseReady) {
-        if (gamesState.user && gamesState.user.uid) {
-            try {
-                const { collection, addDoc, serverTimestamp } = gamesState.firestore;
-                const colName = game === 'memory' ? 'leaderboard_memory' : 'leaderboard_challenge';
-                await gamesState.firestore.addDoc(gamesState.firestore.collection(gamesState.db, colName), {
-                    uid: gamesState.user.uid,
-                    name: (gamesState.user.displayName || 'Jugador').slice(0, 80),
-                    score: Number(scoreValue) || 0,
-                    details: details || {},
-                    when: gamesState.firestore.serverTimestamp()
-                });
-                return true;
-            } catch (e) {
-                console.warn('No se pudo guardar en Firestore, usando fallback local', e);
-                return await addScoreLocal(game, scoreValue, details);
+function saveLeaderboard(game,uid,entries){localStorage.setItem(scoreKey(game,uid),JSON.stringify(entries));}
+async function flushScores() {
+    if(scoreSync||!gamesState.authResolved||!gamesState.user?.uid||!navigator.onLine)return scoreSync;
+    const uid=gamesState.user.uid,epoch=gameAuthEpoch,fs=gamesState.firestore;
+    const valid=()=>gamesState.auth?.currentUser?.uid===uid&&gamesState.user?.uid===uid&&gameAuthEpoch===epoch;
+    scoreSync=(async()=>{
+        try{
+            for(const game of ["memory","challenge"]){
+                for(const row of loadLeaderboard(game,uid).filter(r=>r.pending)){
+                    if(!valid())return;
+                    const ref=fs.doc(gamesState.db,game==="memory"?"leaderboard_memory":"leaderboard_challenge",row.id);
+                    await fs.runTransaction(gamesState.db,async tx=>{
+                        const old=await tx.get(ref);if(!valid())throw Error("Cambió la sesión.");
+                        if(old.exists()) {if(old.data().uid!==uid)throw Error("Conflicto de puntaje.");return;}
+                        tx.set(ref,{uid,name:row.name,score:row.score,details:row.details,when:fs.serverTimestamp()});
+                    });
+                    saveLeaderboard(game,uid, loadLeaderboard(game,uid).map(r=>r.id===row.id?{...r,pending:false}:r));
+                }
             }
-        }
-        // Firestore available but user not authenticated => do not write remotely
-        return false;
-    }
-
-    // No Firestore available: use local fallback
-    return await addScoreLocal(game, scoreValue, details);
+        }catch(e){console.warn("Puntajes pendientes de confirmación",e);}
+        finally{scoreSync=null;}
+    })();return scoreSync;
+}
+async function addScore(game, scoreValue, details = {}) {
+    const user=gamesState.authResolved?gamesState.user:null;
+    if(!user?.uid||gamesState.auth?.currentUser?.uid!==user.uid)return false;
+    const rows=loadLeaderboard(game,user.uid);
+    const row={id:"tour-score-"+crypto.randomUUID(),uid:user.uid,name:(user.displayName||"Jugador").slice(0,80),score:Number(scoreValue)||0,details,when:new Date().toISOString(),pending:true};
+    saveLeaderboard(game,user.uid,[...rows,row]);
+    void flushScores();
+    return true;
 }
 
 function escapeHtml(value) {
@@ -556,8 +519,7 @@ function formatDateShort(iso) {
 }
 
 function renderLeaderboardTable(game, tableId) {
-    const entries = loadLeaderboard(game) || [];
-    renderTableFromEntries(tableId, entries);
+    try {renderTableFromEntries(tableId,loadLeaderboard(game).sort((a,b)=>b.score-a.score).slice(0,10));}catch{renderTableFromEntries(tableId,[]);}
 }
 
 async function renderLeaderboards() {
@@ -920,7 +882,7 @@ async function handleCacheReset() {
             const cacheNames = await caches.keys();
             await Promise.all(
                 cacheNames
-                    .filter(cacheName => cacheName.startsWith("rosario-"))
+                    .filter(cacheName => cacheName.startsWith("magodelostours-shell-") || cacheName.startsWith("magodelostours-runtime-"))
                     .map(cacheName => caches.delete(cacheName))
             );
         }
@@ -1149,7 +1111,7 @@ async function endMemoryGame(hasWon) {
         try {
             const saved = await addScore('memory', memoryState.timeRemaining, { pairs: memoryState.matchedPairs });
             if (saved) {
-                setNotice(memoryFeedback, `¡Excelente! Encontraste las 12 parejas antes de que terminara el tiempo. Puntaje guardado (${memoryState.timeRemaining} s).`, "success");
+                setNotice(memoryFeedback, `¡Excelente! Encontraste las 12 parejas antes de que terminara el tiempo. Puntaje guardado localmente (${memoryState.timeRemaining} s); se sincronizará cuando sea posible.`, "success");
             } else {
                 setNotice(memoryFeedback, "¡Excelente! Encontraste las 12 parejas antes de que terminara el tiempo. Iniciá sesión para guardar tu puntaje.", "success");
             }
@@ -1403,7 +1365,7 @@ async function endTriviaMode() {
         const saved = await addScore('challenge', finalScore, { totalQuestions });
         if (saved) {
             finishChallengeRound(
-                `¡Trivia completada! Acertaste ${finalScore} de ${totalQuestions} preguntas. Puntaje guardado.`,
+                `¡Trivia completada! Acertaste ${finalScore} de ${totalQuestions} preguntas. Puntaje guardado localmente; sincronización pendiente de confirmación.`,
                 finalScore === totalQuestions ? "success" : "warning"
             );
         } else {

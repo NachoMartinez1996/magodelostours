@@ -19,3 +19,9 @@
 - Exportación JSON exclusivamente desde el panel autorizado, confirmación y lectura directa del servidor; incluye datos personales, nunca credenciales ni campos desconocidos.
 - No modifica Firebase, reservas, pagos ni cupos. No incluye restauración, que requiere conciliación de cupos y control de conflictos.
 - Prueba de 100 reservas ficticias con filtros activos, cancelación y descarga incorporada; verificar CI.
+
+## 2.2.22 — Separación de sesiones y sincronización de reservas
+- Conserva las bases y registros anteriores sin subirlos automáticamente ni atribuir copias sin UID a otro usuario. Las reservas nuevas se guardan primero con un identificador único estable, alcance por UID o sesión invitada y estado de confirmación. El envío por correo/WhatsApp conserva la referencia; abrir el canal no certifica recepción ni cupo.
+- Reintentos con misma referencia al recuperar conexión, recuperar identidad, volver a foco o pulsar Reintentar; Firestore conserva los permisos existentes. Para invitado, la regla de privacidad impide leer una solicitud previa: si una respuesta se pierde, la copia se conserva como pendiente, sin afirmar éxito ni duplicar.
+- Panel del perfil filtra UID y descarta callbacks antiguos. Las tablas públicas de juegos conservan su naturaleza pública; puntajes locales nuevos y pendientes se separan por cuenta, sin usar authUser ni claves genéricas. Las copias históricas no se eliminan ni se reenvían con identidad supuesta.
+- Cachés nuevas con prefijo magodelostours; se preservan cachés antiguas de prefijos ambiguos. Pendiente validar dispositivos físicos, autenticación y reglas de producción; ninguna regla se cambió.
