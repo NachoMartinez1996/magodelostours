@@ -1,6 +1,8 @@
 import { mountList,safeStars } from "./list-ui.js";
 import { fallbackAgenda, fallbackReviews, firebaseConfig } from "./firebase-config.js";
-import { initAuthSystem, saveRegistrationToCloud } from "./auth-system.js";
+import { initAuthSystem } from "./auth-system.js";
+import { isAdminUser } from "./firebase-config.js";
+import { guestScope, scopeFor, makeReservation, canSee, pendingFor, readReservations, saveReservation, removeReservation, syncRegistration, withDeadline } from "./reservation-sync.js";
 import { DEFAULT_TOURS, DEFAULT_RATES, validRates, safeImage } from "./catalog-data.js";
 
 const WHATSAPP_PHONE = "5493413504208";
@@ -16,7 +18,8 @@ const state = {
     firestore: null,
     authFns: null,
     user: null,
-    firebaseReady: false
+    firebaseReady: false,
+    authResolved: false
 };
 
 let authUI = null;
@@ -25,6 +28,54 @@ let authUI = null;
 let toursMap = {};
 let pendingBooking = null;
 let currentProfile = null;
+let guest = guestScope();
+const currentScope = () => scopeFor(state.user, guest);
+let sessionEpoch = 0, bookingBusy = false, syncJob = null, sentReference = null;
+const ownSession = (scope, epoch) => currentScope() === scope && sessionEpoch === epoch;
+function clearPrivateBookingUI() {
+    pendingBooking = null; currentProfile = null; sentReference=null;
+    closeBookingModal(); closeLocalReservationsModal();
+    resetBookingContext();
+    for (const id of ["booking-name","booking-email","booking-phone","booking-message","review-name","review-text","suggestion-name","suggestion-email","suggestion-message"]) {
+        const el=document.getElementById(id); if(el) el.value="";
+    }
+    for (const id of ["confirm-name","confirm-email","confirm-phone","confirm-message","sent-message","local-reservations-list"]) setText(id,"");
+    for (const id of ["booking-sent-email","booking-sent-wa"]) {const el=document.getElementById(id);if(el){el.hidden=true;el.removeAttribute("href");}}
+}
+function statusText(message) { setText("booking-sync-status", message); }
+async function refreshSyncStatus() {
+    const scope=currentScope(), epoch=sessionEpoch;
+    try {
+        const records=await readReservations();
+        if(!ownSession(scope,epoch)) return;
+        const pending=pendingFor(records,scope);
+        const synced=records.filter(r=>r.schema===2&&canSee(r,scope)&&r.syncStatus==="synced").sort((a,b)=>String(b.syncedAt).localeCompare(String(a.syncedAt)));
+        statusText(pending.length ? pending.length+" reserva(s) guardada(s) en este dispositivo, pendientes de confirmación en la nube." : synced.length ? "Solicitudes locales confirmadas por la nube. Última recepción: "+new Date(synced[0].syncedAt).toLocaleString("es-AR") : "No hay solicitudes locales pendientes de sincronización.");
+    } catch { if(ownSession(scope,epoch)) statusText("No se pudo comprobar el archivo local. No se descartaron datos; volvé a intentar."); }
+}
+async function flushBookings() {
+    if(syncJob || !navigator.onLine || !state.authResolved) return syncJob;
+    const scope=currentScope(), epoch=sessionEpoch;
+    syncJob=(async()=>{
+        try {
+            const rows=pendingFor(await readReservations(),scope);
+            for(const row of rows) {
+                if(!ownSession(scope,epoch)) break;
+                try {
+                    await withDeadline(syncRegistration(state,row,()=>ownSession(scope,epoch),isAdminUser(state.user)));
+                    // A completed request always stays bound to the original recorded owner.
+                    await saveReservation({...row,syncStatus:"synced",syncedAt:new Date().toISOString()});
+                    if(ownSession(scope,epoch)&&sentReference===row.id)setText("sent-message","Solicitud recibida en la nube. Esto no confirma el cupo; coordiná fecha y seña por los canales habituales.");
+                } catch {
+                    if(ownSession(scope,epoch)) statusText("Hay reservas guardadas localmente cuya recepción no se pudo confirmar. Podés reintentar sin generar otra solicitud.");
+                    break;
+                }
+            }
+        } catch { if(ownSession(scope,epoch)) statusText("No se pudo leer el archivo local. No se eliminaron reservas."); }
+        finally { syncJob=null; if(ownSession(scope,epoch)) {void refreshSyncStatus(); if(!document.getElementById("local-reservations-modal")?.hidden) void populateLocalReservations();} else if(navigator.onLine)void flushBookings(); }
+    })();
+    return syncJob;
+}
 
 initViews();
 initPwaInstallPrompt();
@@ -34,8 +85,8 @@ initShareTools();
 restorePublicData();
 const gallery=document.querySelector(".gallery-grid");if(gallery)mountList(gallery,{selector:"img",search:false,size:6,mobileSize:3});
 initFirebase();
-    window.addEventListener("online",()=>void initFirebase());
-    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine)void initFirebase();});
+    window.addEventListener("online",()=>{void initFirebase();void flushBookings();});
+    document.addEventListener("visibilitychange",()=>{if(!document.hidden&&navigator.onLine){void initFirebase();void flushBookings();}});
 
 function initViews() {
     const views = Array.from(document.querySelectorAll("[data-view]"));
@@ -259,6 +310,7 @@ function initForms() {
     });
 
     document.getElementById("booking-confirm-cancel")?.addEventListener("click", () => {
+        if(bookingBusy)return; pendingBooking=null;
         const fields = document.getElementById("booking-fields");
         const conf = document.getElementById("booking-confirmation");
         if (conf) conf.hidden = true;
@@ -271,7 +323,9 @@ function initForms() {
         resetBookingContext();
         closeBookingModal();
     });
-    // Open local reservations listing (owner)
+    document.getElementById("booking-sync-retry")?.addEventListener("click",()=>{void initFirebase();void flushBookings();});
+    void refreshSyncStatus();
+    // Open local reservations listing (session scoped)
     document.getElementById("view-local-reservations")?.addEventListener("click", () => {
         openLocalReservationsModal();
     });
@@ -404,6 +458,7 @@ function closeBookingModal() {
 }
 
 function resetBookingContext() {
+    pendingBooking = null; sentReference=null;
     for(const id of ["booking-confirm-email","booking-confirm-wa"]){const b=document.getElementById(id);if(b)b.disabled=false;}
     document.getElementById("booking-form")?.reset();
     if (state.user) autofillFromProfile(state.user, currentProfile);
@@ -508,9 +563,16 @@ async function initFirebase() {
         import(`https://www.gstatic.com/firebasejs/${FIREBASE_VERSION}/firebase-analytics.js`).then(async m=>{if(await m.isSupported())state.analytics=m.getAnalytics(state.app);}).catch(()=>{});
 
         authMod.onAuthStateChanged(state.auth, user => {
+            const changed=(state.user?.uid||null)!==(user?.uid||null);
+            if(changed){ sessionEpoch++; clearPrivateBookingUI();
+                // A guest tab is not an account; discard only its session identifier, not its saved records.
+                guest=guestScope(undefined,true);
+            }
             state.user = user;
+            state.authResolved = true;
             authUI?.updateAuthUI(user);
             autofillFromProfile(user);
+            void refreshSyncStatus(); void flushBookings();
         });
 
         subscribePublicSettings();
@@ -558,7 +620,8 @@ async function handleBookingSubmit(event) {
     }
 
     // Save pending booking and show confirmation summary inside modal
-    pendingBooking = payload;
+    pendingBooking = makeReservation(payload,currentScope());
+    setText("booking-confirm-feedback",state.authResolved ? "" : "Sin sesión comprobada: la solicitud quedará como invitado de esta pestaña, sin vincularse a una cuenta.");
 
     setText("confirm-tour", payload.tour || "Recorrido a confirmar");
     setText("confirm-description", toursMap[payload.tour]?.description || "");
@@ -585,260 +648,52 @@ async function handleBookingSubmit(event) {
     feedback.textContent = "";
 }
 
-async function submitPendingBooking() {
-    if (!pendingBooking) return;
-    const feedback = document.getElementById("form-feedback");
-    feedback.textContent = "Procesando reserva...";
-
+async function confirmReservation(channel) {
+    if (!pendingBooking || bookingBusy) return;
+    const booking=pendingBooking, scope=booking.scope, epoch=sessionEpoch;
+    if (!ownSession(scope,epoch)) return;
+    bookingBusy=true;
+    const buttons=["booking-confirm-email","booking-confirm-wa","booking-confirm-cancel"].map(id=>document.getElementById(id));
+    buttons.forEach(b=>{if(b)b.disabled=true;});
     try {
-        // Save reservation locally (IndexedDB preferred, fallback to localStorage)
-        try {
-            await saveReservationLocal(pendingBooking);
-        } catch (e) {
-            console.warn("No se pudo guardar la reserva localmente.", e);
-        }
-
-        // Prepare UI for coordination by email/WhatsApp
-        const meetingPoint = pendingBooking.meeting || "Punto de encuentro a confirmar";
-        feedback.textContent = "Reserva preparada. Podés enviarme un e-mail o un mensaje por WhatsApp para coordinar fecha, horario y forma de pago.";
-
-        const conf = document.getElementById("booking-confirmation");
-        const sent = document.getElementById("booking-sent");
-        if (conf) conf.hidden = true;
-        if (sent) {
-            setText("sent-message", "Reserva preparada. Podés enviarme un e-mail o un mensaje por WhatsApp para coordinar fecha, horario y forma de pago.");
-            const meetingSpan = document.getElementById("sent-meeting-point");
-            if (meetingSpan) meetingSpan.textContent = meetingPoint;
-            const sentMeeting = document.getElementById("sent-meeting");
-            if (sentMeeting) sentMeeting.hidden = false;
-
-            // Prepare contact links (mailto from page and WhatsApp)
-            const ownerEmailAnchor = document.querySelector('a[href^="mailto:"]');
-            const ownerEmail = ownerEmailAnchor ? ownerEmailAnchor.href.replace(/^mailto:/, '') : '';
-            const emailAnchor = document.getElementById('booking-sent-email');
-            const waAnchor = document.getElementById('booking-sent-wa');
-
-            const subject = `Coordinación reserva: ${pendingBooking.tour || 'Recorrido a confirmar'}`;
-            const bodyLines = [
-                `Recorrido: ${pendingBooking.tour || 'Recorrido a confirmar'}`,
-                `Fecha tentativa: ${pendingBooking.date || 'A coordinar'}`,
-                `Personas: ${pendingBooking.people}`,
-                `Nombre: ${pendingBooking.name}`,
-                `WhatsApp: ${pendingBooking.phone}`,
-                `Mensaje: ${pendingBooking.message || ''}`,
-                `Punto de encuentro: ${meetingPoint}`
-            ];
-            const body = bodyLines.join('\n');
-
-            if (emailAnchor && ownerEmail) {
-                emailAnchor.href = `mailto:${ownerEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-                emailAnchor.hidden = false;
-            } else if (emailAnchor) {
-                emailAnchor.hidden = true;
-            }
-
-            if (waAnchor) {
-                const waUrl = `https://wa.me/${WHATSAPP_PHONE}?text=${encodeURIComponent('Hola Ignacio, quiero coordinar la reserva.\n' + body)}`;
-                waAnchor.href = waUrl;
-                waAnchor.hidden = false;
-            }
-
-            sent.hidden = false;
-        }
-    } catch (error) {
-        console.warn("Error al procesar la reserva localmente.", error);
-        feedback.textContent = "No se pudo procesar la reserva. Probá de nuevo.";
+        await saveReservation(booking);
+        if(!ownSession(scope,epoch)||pendingBooking!==booking) return;
+        const subject="Solicitud de reserva: "+(booking.tour||"Recorrido a confirmar");
+        const body=[
+            "Referencia: "+booking.id,
+            "Recorrido: "+(booking.tour||"Recorrido a confirmar"),
+            "Fecha tentativa: "+(booking.date||"A coordinar"),
+            "Personas: "+booking.people,
+            booking.duration?"Duración: "+booking.duration:null,
+            booking.priceLabel?"Precio estimado: "+booking.priceLabel:null,
+            "Nombre: "+booking.name, "Email: "+booking.email, "WhatsApp: "+booking.phone,
+            booking.message?"Mensaje: "+booking.message:null
+        ].filter(Boolean).join("\n");
+        const ownerEmail=document.querySelector('a[href^="mailto:"]')?.href.replace(/^mailto:/,"")||"ignaciomartinez21@hotmail.com";
+        const mailto="mailto:"+ownerEmail+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+        const tel=(document.querySelector('a[href^="tel:"]')?.href.replace(/^tel:/,"")||WHATSAPP_PHONE).replace(/\D/g,"")||WHATSAPP_PHONE;
+        const wa="https://wa.me/"+tel+"?text="+encodeURIComponent("Hola Ignacio, quiero coordinar la reserva.\n"+body);
+        const emailLink=document.getElementById("booking-sent-email"), waLink=document.getElementById("booking-sent-wa");
+        if(emailLink){emailLink.href=mailto;emailLink.hidden=false;}
+        if(waLink){waLink.href=wa;waLink.hidden=false;}
+        document.getElementById("booking-confirmation").hidden=true;
+        document.getElementById("booking-sent").hidden=false;
+        setText("sent-message","Solicitud guardada en este dispositivo. La recepción en la nube todavía no está confirmada; podés abrir el canal de contacto elegido para coordinar.");
+        setText("sent-meeting-point",booking.meeting||"Punto de encuentro a confirmar");
+        document.getElementById("sent-meeting").hidden=false;
+        sentReference=booking.id; pendingBooking=null;
+        void flushBookings(); void refreshSyncStatus();
+        // Preserve the original contact action; links remain available if the browser blocks the popup.
+        window.open(channel==="email"?mailto:wa,"_blank");
+    } catch {
+        if(ownSession(scope,epoch)) setText("booking-confirm-feedback","No se pudo guardar de forma segura. La solicitud sigue en el formulario; reintentá antes de enviarla.");
     } finally {
-        pendingBooking = null;
+        bookingBusy=false;
+        buttons.forEach(b=>{if(b)b.disabled=false;});
     }
 }
-
-async function confirmReservationByEmail() {
-    if (!pendingBooking) return;
-    const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
-    try {
-        await saveReservationLocal(pendingBooking);
-        if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
-    } catch (e) {
-        console.warn('No se pudo guardar localmente antes de enviar por e-mail', e);
-    }
-
-    const ownerEmailAnchor = document.querySelector('a[href^="mailto:"]');
-    const ownerEmail = ownerEmailAnchor ? ownerEmailAnchor.href.replace(/^mailto:/, '') : 'ignaciomartinez21@hotmail.com';
-    const subject = `Confirmación reserva: ${pendingBooking.tour || 'Recorrido a confirmar'}`;
-    const priceLabel = pendingBooking.priceLabel || '';
-    const bodyLines = [
-        `Recorrido: ${pendingBooking.tour || 'Recorrido a confirmar'}`,
-        `Fecha tentativa: ${pendingBooking.date || 'A coordinar'}`,
-        `Personas: ${pendingBooking.people}`,
-        pendingBooking.duration ? `Duración: ${pendingBooking.duration}` : null,
-        priceLabel ? `Precio estimado: ${priceLabel}` : null,
-        `Nombre: ${pendingBooking.name}`,
-        `Email: ${pendingBooking.email}`,
-        `WhatsApp: ${pendingBooking.phone}`,
-        pendingBooking.message ? `Mensaje: ${pendingBooking.message}` : null
-    ].filter(Boolean);
-    const body = bodyLines.join('\n');
-
-    const mailto = `mailto:${ownerEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.open(mailto, '_blank');
-
-    // Close booking modal and clear pending booking (no modal/panel shown)
-    try {
-        closeBookingModal();
-    } catch (e) {
-        console.warn('No se pudo cerrar el modal tras enviar por e-mail', e);
-    }
-    pendingBooking = null;
-}
-
-async function confirmReservationByWhatsApp() {
-    if (!pendingBooking) return;
-    const buttons=["booking-confirm-email","booking-confirm-wa"].map(id=>document.getElementById(id));buttons.forEach(b=>{if(b)b.disabled=true;});
-    try {
-        await saveReservationLocal(pendingBooking);
-        if(navigator.onLine) await saveRegistrationToCloud(state, pendingBooking);
-    } catch (e) {
-        console.warn('No se pudo guardar localmente antes de enviar por WhatsApp', e);
-    }
-
-    const telAnchor = document.querySelector('a[href^="tel:"]');
-    let ownerTel = telAnchor ? telAnchor.href.replace(/^tel:/, '') : WHATSAPP_PHONE;
-    ownerTel = String(ownerTel).replace(/\D/g, '');
-    if (!ownerTel) ownerTel = WHATSAPP_PHONE;
-
-    const priceLabel = pendingBooking.priceLabel || '';
-    const bodyLines = [
-        `Recorrido: ${pendingBooking.tour || 'Recorrido a confirmar'}`,
-        `Fecha tentativa: ${pendingBooking.date || 'A coordinar'}`,
-        `Personas: ${pendingBooking.people}`,
-        pendingBooking.duration ? `Duración: ${pendingBooking.duration}` : null,
-        priceLabel ? `Precio estimado: ${priceLabel}` : null,
-        `Nombre: ${pendingBooking.name}`,
-        `Email: ${pendingBooking.email}`,
-        `WhatsApp: ${pendingBooking.phone}`,
-        pendingBooking.message ? `Mensaje: ${pendingBooking.message}` : null
-    ].filter(Boolean);
-    const body = bodyLines.join('\n');
-
-    const waUrl = `https://wa.me/${ownerTel}?text=${encodeURIComponent('Hola Ignacio, quiero coordinar la reserva.\n' + body)}`;
-    window.open(waUrl, '_blank');
-
-    // Close booking modal and clear pending booking (no modal/panel shown)
-    try {
-        closeBookingModal();
-    } catch (e) {
-        console.warn('No se pudo cerrar el modal tras enviar por WhatsApp', e);
-    }
-    pendingBooking = null;
-}
-
-// --- Local storage / IndexedDB helpers for reservations ---
-function openLocalDB() {
-    return new Promise(resolve => {
-        if (!('indexedDB' in window)) return resolve(null);
-        const req = indexedDB.open('magodelostours', 1);
-        req.onupgradeneeded = () => {
-            const db = req.result;
-            if (!db.objectStoreNames.contains('reservations')) {
-                db.createObjectStore('reservations', { keyPath: 'id' });
-            }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-    });
-}
-
-async function saveReservationLocal(reservation) {
-    const record = Object.assign({}, reservation, {
-        id: reservation.id || (Date.now().toString(36) + '-' + Math.random().toString(36).slice(2)),
-        savedAt: new Date().toISOString()
-    });
-
-    const db = await openLocalDB();
-    if (db) {
-        return new Promise((resolve, reject) => {
-            try {
-                const tx = db.transaction('reservations', 'readwrite');
-                const store = tx.objectStore('reservations');
-                store.put(record);
-                tx.oncomplete = () => {
-                    db.close();
-                    resolve(record.id);
-                };
-                tx.onerror = () => {
-                    db.close();
-                    reject(tx.error);
-                };
-            } catch (e) {
-                try { db.close(); } catch (er) {}
-                reject(e);
-            }
-        });
-    }
-
-    // fallback to localStorage
-    try {
-        const key = 'magodelostours_reservations';
-        const list = JSON.parse(localStorage.getItem(key) || '[]');
-        list.push(record);
-        localStorage.setItem(key, JSON.stringify(list));
-        return record.id;
-    } catch (e) {
-        throw e;
-    }
-}
-
-async function getLocalReservations() {
-    const db = await openLocalDB();
-    if (db) {
-        return new Promise(resolve => {
-            try {
-                const tx = db.transaction('reservations', 'readonly');
-                const store = tx.objectStore('reservations');
-                const req = store.getAll();
-                req.onsuccess = () => {
-                    db.close();
-                    resolve(req.result || []);
-                };
-                req.onerror = () => {
-                    db.close();
-                    resolve([]);
-                };
-            } catch (e) {
-                try { db.close(); } catch (er) {}
-                resolve([]);
-            }
-        });
-    }
-    try {
-        const key = 'magodelostours_reservations';
-        return JSON.parse(localStorage.getItem(key) || '[]');
-    } catch (e) {
-        return [];
-    }
-}
-
-async function deleteLocalReservation(id) {
-    const db = await openLocalDB();
-    if (db) {
-        return new Promise((resolve, reject) => {
-            try {
-                const tx = db.transaction('reservations', 'readwrite');
-                const store = tx.objectStore('reservations');
-                store.delete(id);
-                tx.oncomplete = () => { db.close(); resolve(); };
-                tx.onerror = () => { db.close(); reject(tx.error); };
-            } catch (e) { try { db.close(); } catch (er) {} ; reject(e); }
-        });
-    }
-    try {
-        const key = 'magodelostours_reservations';
-        const list = JSON.parse(localStorage.getItem(key) || '[]');
-        const filtered = list.filter(r => r.id !== id);
-        localStorage.setItem(key, JSON.stringify(filtered));
-    } catch (e) {}
-}
+const confirmReservationByEmail=()=>confirmReservation("email");
+const confirmReservationByWhatsApp=()=>confirmReservation("whatsapp");
 
 function openLocalReservationsModal() {
     const modal = document.getElementById('local-reservations-modal');
@@ -862,36 +717,36 @@ function closeLocalReservationsModal() {
 }
 
 async function populateLocalReservations() {
-    const listEl = document.getElementById('local-reservations-list');
+    const listEl = document.getElementById("local-reservations-list");
     if (!listEl) return;
-    const items = await getLocalReservations();
-    if (!items || !items.length) {
-        listEl.innerHTML = '<p>No hay reservas guardadas en este dispositivo.</p>';mountList(listEl,{size:4,mobileSize:3});
-        return;
-    }
-    listEl.innerHTML = items.map(item => {
-        return `
+    const scope=currentScope(), epoch=sessionEpoch, adminLegacy=state.authResolved&&isAdminUser(state.user);
+    listEl.textContent="Comprobando reservas de esta sesión…";
+    try {
+        const items=(await readReservations()).filter(r=>canSee(r,scope,adminLegacy));
+        if(!ownSession(scope,epoch)) return;
+        if (!items.length) {
+            listEl.textContent="No hay reservas locales de esta sesión. Las solicitudes de otras cuentas no se muestran.";
+            return;
+        }
+        listEl.innerHTML = items.map(item => `
             <article class="agenda-card">
-                <h4>${escapeHtml(item.tour || 'Recorrido a confirmar')}</h4>
-                <div><strong>Nombre:</strong> ${escapeHtml(item.name || '')}</div>
-                <div><strong>WhatsApp:</strong> ${escapeHtml(item.phone || '')}</div>
-                <div><strong>Fecha tentativa:</strong> ${escapeHtml(item.date || '')}</div>
-                <div><strong>Personas:</strong> ${escapeHtml(String(item.people || ''))}</div>
-                <div><strong>Guardada:</strong> ${escapeHtml(String(item.savedAt || ''))}</div>
-                <div class="button-row">
-                    <button class="site-button site-button--small" data-delete-reservation="${escapeHtml(item.id)}">Eliminar</button>
-                </div>
-            </article>
-        `;
-    }).join('');
-
-    listEl.querySelectorAll('[data-delete-reservation]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-            const id = btn.dataset.deleteReservation;
-            await deleteLocalReservation(id);
-            populateLocalReservations();
-        });
-    });mountList(listEl,{size:4,mobileSize:3});
+                <h4>${escapeHtml(item.tour || "Recorrido a confirmar")}</h4>
+                <div><strong>Nombre:</strong> ${escapeHtml(item.name || "")}</div>
+                <div><strong>WhatsApp:</strong> ${escapeHtml(item.phone || "")}</div>
+                <div><strong>Fecha:</strong> ${escapeHtml(item.date || "")}</div>
+                <div><strong>Personas:</strong> ${escapeHtml(String(item.people || ""))}</div>
+                <div><strong>Estado:</strong> ${item.scope!==scope?"Copia de recuperación administrativa: no se reenvía automáticamente":item.schema!==2?"Copia antigua: no se reenvía automáticamente":item.syncStatus==="synced"?"Recepción en la nube confirmada":"Guardada localmente, recepción pendiente"}</div>
+                <div class="button-row">${item.schema===2&&item.syncStatus==="pending"?'':`<button class="site-button site-button--small" data-delete-reservation="${escapeHtml(item.id)}">Eliminar copia local</button>`}</div>
+            </article>`).join("");
+        listEl.querySelectorAll("[data-delete-reservation]").forEach(btn=>btn.addEventListener("click",async()=>{
+            if(!ownSession(scope,epoch))return;
+            if(!await window.PWADialogs.confirm("¿Eliminar únicamente esta copia del dispositivo? No se cancela la reserva en la nube."))return;
+            if(!ownSession(scope,epoch))return;
+            try{await removeReservation(btn.dataset.deleteReservation,scope,adminLegacy);if(ownSession(scope,epoch))void populateLocalReservations();}
+            catch{if(ownSession(scope,epoch))statusText("No se pudo eliminar la copia local.");}
+        }));
+        mountList(listEl,{size:4,mobileSize:3});
+    } catch { if(ownSession(scope,epoch)) listEl.textContent="No se pudo leer el archivo local. No se descartaron reservas; volvé a intentar."; }
 }
 
 function parsePriceNumber(str) {
@@ -1141,12 +996,13 @@ async function handleReviewSubmit(event) {
 }
 
 function autofillFromProfile(user, profile) {
+    if((user?.uid||null)!==(state.user?.uid||null)) return;
     if (!user) currentProfile = null;
     else if (profile) currentProfile = profile;
     profile = currentProfile;
     const setInputValue = (id, val) => {
         const el = document.getElementById(id);
-        if (el) el.value = val ?? "";
+        if (el && (!el.value || !document.getElementById("booking-form")?.classList.contains("is-open"))) el.value = val ?? "";
     };
 
     if (!user) {

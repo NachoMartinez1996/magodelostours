@@ -11,7 +11,7 @@ const state = {
     authFns: null,
     firestore: null,
     unsubscribers: [],
-    subscribed: false
+    subscribed: false, adminUid:null, adminEpoch:0
 };
 
 initAdmin();
@@ -47,6 +47,8 @@ async function initAdmin() {
 
         authMod.onAuthStateChanged(state.auth, user => {
             const isAdmin = isAdminUser(user);
+            const uid=isAdmin?user.uid:null;
+            if(uid!==state.adminUid){cleanupSubscriptions();state.adminUid=uid;state.adminEpoch++;}
             document.getElementById("admin-login").hidden = isAdmin;
             document.getElementById("admin-panel").hidden = !isAdmin;
 
@@ -245,6 +247,11 @@ async function handlePaymentSubmit(event) {
     }
 }
 
+function scopedSnapshot(...args){
+    const uid=state.adminUid,epoch=state.adminEpoch,valid=()=>uid&&state.adminUid===uid&&state.adminEpoch===epoch&&isAdminUser(state.auth?.currentUser)&&state.auth.currentUser.uid===uid;
+    return state.firestore.onSnapshot(args[0],snap=>{if(valid())args[1](snap);},err=>{if(valid())args[2]?.(err);});
+}
+
 function subscribeAdminLists() {
     cleanupSubscriptions();
     state.unsubscribers = [
@@ -274,13 +281,13 @@ document.getElementById("catalog-form").addEventListener("submit",async e=>{e.pr
 document.getElementById("rates-form").addEventListener("submit",async e=>{e.preventDefault();const rates=Object.fromEntries(DURATIONS.map((d,i)=>[d,Object.fromEntries(["ars","usd","eur"].map(c=>[c,Number(getValue("rate-"+i+"-"+c))]))]));if(!validRates(rates)){setText("rates-feedback","Ingresá importes mayores a cero.");return;}try{await state.firestore.setDoc(state.firestore.doc(state.db,"siteConfig","rates"),{rates,updatedAt:state.firestore.serverTimestamp()});setText("rates-feedback","Tarifas actualizadas.");}catch(e){setText("rates-feedback",e.message);}});
 }
 async function editCatalog(change){const {doc,runTransaction,serverTimestamp}=state.firestore;const ref=doc(state.db,"siteConfig","catalog");await runTransaction(state.db,async tx=>{const snap=await tx.get(ref);const items=snap.exists()?snap.data().tours:DEFAULT_TOURS;const next=change(items);if(next.length>100)throw Error("Máximo 100 recorridos.");tx.set(ref,{tours:next,updatedAt:serverTimestamp()});});}
-function subscribeCatalogSettings(){const {doc,onSnapshot}=state.firestore;const a=onSnapshot(doc(state.db,"siteConfig","catalog"),snap=>{catalogItems=snap.exists()?snap.data().tours:DEFAULT_TOURS;renderCatalogAdmin();},e=>setText("catalog-feedback",e.message));const b=onSnapshot(doc(state.db,"siteConfig","rates"),snap=>{const rates=snap.exists()?snap.data().rates:DEFAULT_RATES;if(validRates(rates))DURATIONS.forEach((d,i)=>["ars","usd","eur"].forEach(c=>document.getElementById("rate-"+i+"-"+c).value=rates[d][c]));},e=>setText("rates-feedback",e.message));return ()=>{a();b();};}
+function subscribeCatalogSettings(){const {doc,onSnapshot}=state.firestore;const a=scopedSnapshot(doc(state.db,"siteConfig","catalog"),snap=>{catalogItems=snap.exists()?snap.data().tours:DEFAULT_TOURS;renderCatalogAdmin();},e=>setText("catalog-feedback",e.message));const b=scopedSnapshot(doc(state.db,"siteConfig","rates"),snap=>{const rates=snap.exists()?snap.data().rates:DEFAULT_RATES;if(validRates(rates))DURATIONS.forEach((d,i)=>["ars","usd","eur"].forEach(c=>document.getElementById("rate-"+i+"-"+c).value=rates[d][c]));},e=>setText("rates-feedback",e.message));return ()=>{a();b();};}
 function renderCatalogAdmin(){const el=document.getElementById("catalog-list");el.replaceChildren();for(const t of catalogItems){const card=adminCard(`<strong>${escapeHtml(t.title)}</strong><span>${escapeHtml(t.category)} · ${escapeHtml(t.duration)}</span><em>${t.published===false?"Oculto":"Publicado"}</em>`);card.append(actionButton("Editar",()=>{for(const key of ["id","title","category","description","duration","meeting","image","alt"])document.getElementById("catalog-"+key).value=t[key]||"";document.getElementById("catalog-published").checked=t.published!==false;openForm("catalog-form");}));card.append(actionButton(t.published===false?"Publicar":"Ocultar",()=>runAdminAction(()=>editCatalog(items=>items.map(x=>x.id===t.id?{...x,published:x.published===false}:x)),"Catálogo actualizado.")));card.append(actionButton("Eliminar",async()=>{if(await window.PWADialogs.confirm("¿Eliminar "+t.title+" del catálogo?"))runAdminAction(()=>editCatalog(items=>items.filter(x=>x.id!==t.id)),"Recorrido eliminado.");}));el.append(foldCard(card,t.id,{category:t.category,visibility:t.published===false?"Oculto":"Publicado"},t.title));}mountList(el,{selector:".admin-record",filters:{category:"Categoría",visibility:"Visibilidad"},sort:true,size:8,mobileSize:4});}
 function subscribeAgenda() {
     const { collection, deleteDoc, doc, onSnapshot, orderBy, query } = state.firestore;
     const agendaQuery = query(collection(state.db, "agenda"), orderBy("date", "asc"));
 
-    return onSnapshot(agendaQuery, snapshot => {
+    return scopedSnapshot(agendaQuery, snapshot => {
         state.agendaItems=snapshot.docs.map(d=>({id:d.id,...d.data()}));
         const container = document.getElementById("admin-agenda-list");
         container.innerHTML = "";
@@ -314,7 +321,7 @@ function subscribeReviews() {
     const { collection, deleteDoc, doc, onSnapshot, orderBy, query, updateDoc } = state.firestore;
     const reviewsQuery = query(collection(state.db, "reviews"), orderBy("createdAt", "desc"));
 
-    return onSnapshot(reviewsQuery, snapshot => {
+    return scopedSnapshot(reviewsQuery, snapshot => {
         const container = document.getElementById("admin-reviews-list");
         container.innerHTML = "";
 
@@ -349,7 +356,7 @@ function subscribeSuggestions() {
     const { collection, doc, onSnapshot, orderBy, query, updateDoc } = state.firestore;
     const suggestionsQuery = query(collection(state.db, "suggestions"), orderBy("createdAt", "desc"));
 
-    return onSnapshot(suggestionsQuery, snapshot => {
+    return scopedSnapshot(suggestionsQuery, snapshot => {
         const container = document.getElementById("admin-suggestions-list");
         container.innerHTML = "";
 
@@ -381,7 +388,7 @@ function subscribeRegistrations() {
     const { collection, doc, onSnapshot, orderBy, query, updateDoc } = state.firestore;
     const registrationsQuery = query(collection(state.db, "registrations"), orderBy("createdAt", "desc"));
 
-    return onSnapshot(registrationsQuery, snapshot => {
+    return scopedSnapshot(registrationsQuery, snapshot => {
         const container = document.getElementById("admin-registrations-list");
         container.innerHTML = "";
 
@@ -433,7 +440,7 @@ function subscribeUsers() {
     const { collection, onSnapshot, orderBy, query } = state.firestore;
     const usersQuery = query(collection(state.db, "users"), orderBy("createdAt", "desc"));
 
-    return onSnapshot(usersQuery, snapshot => {
+    return scopedSnapshot(usersQuery, snapshot => {
         const container = document.getElementById("admin-users-list");
         if (!container) return;
         container.innerHTML = "";

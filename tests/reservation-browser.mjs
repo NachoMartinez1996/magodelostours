@@ -1,0 +1,54 @@
+import assert from "node:assert/strict";
+import {chromium} from "playwright";
+import {spawn} from "node:child_process";
+const base="http://127.0.0.1:8767",server=spawn("python3",["-m","http.server","8767","--bind","127.0.0.1"],{stdio:"ignore"});
+let browser;
+try{
+ for(let i=0;i<50;i++){try{if((await fetch(base)).ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}
+ browser=await chromium.launch();
+ const context=await browser.newContext({serviceWorkers:"block",viewport:{width:390,height:844}});
+ await context.addInitScript(()=>{window.open=()=>null;window.__tourDown=true;window.__tourWrites=[];window.__tourDocs={};});
+ await context.route("https://www.gstatic.com/firebasejs/**",async route=>{
+  const url=route.request().url();let body="";
+  if(url.endsWith("firebase-app.js"))body="export const initializeApp=x=>x;";
+  if(url.endsWith("firebase-auth.js"))body=`const auth={currentUser:null};const callbacks=[];export const getAuth=()=>auth;export const setPersistence=async()=>{};export const browserLocalPersistence={};export const onAuthStateChanged=(a,cb)=>{callbacks.push(cb);queueMicrotask(()=>{if(!auth.currentUser)window.__tourSetUser("a");else cb(auth.currentUser);});};window.__tourSetUser=uid=>{auth.currentUser=uid?{uid,email:uid+"@example.invalid",displayName:"Cuenta "+uid,providerData:[]}:null;callbacks.forEach(cb=>cb(auth.currentUser));};export const signOut=()=>window.__tourSetUser(null);`;
+  if(url.endsWith("firebase-firestore.js"))body=`export const getFirestore=()=>({});export const collection=(db,key)=>key;export const doc=(db,key,id)=>key+"/"+id;export const query=(key,...filters)=>({key,filters});export const where=(...args)=>args;export const orderBy=()=>0;export const serverTimestamp=()=>123;const no=()=>Object.assign(Error("denied"),{code:"permission-denied"});const snap=key=>({exists:()=>!!window.__tourDocs[key],data:()=>window.__tourDocs[key]});export const getDoc=async key=>snap(key);export const getDocFromServer=async key=>{if(!window.__tourDocs[key])throw no();return snap(key);};export const setDoc=async(key,p)=>{if(window.__tourDown)throw Error("offline fixture");if(window.__tourDocs[key])throw no();window.__tourDocs[key]=p;window.__tourWrites.push(key);};window.__late=[];export const onSnapshot=(key,opt,cb,err)=>{if(typeof opt==="function")cb=opt; const value=typeof key==="string"&&key.includes("/")?snap(key):{docs:[],size:0,empty:true,metadata:{fromCache:false}};if(key?.key==="registrations"){let uid=key.filters[0][2];window.__late.push(()=>cb({docs:[{id:"late",data:()=>({uid,tour:"Reserva tardía de "+uid})}],size:1,metadata:{fromCache:false}}));}queueMicrotask(()=>cb(value));return ()=>{};};`;
+  if(url.endsWith("firebase-analytics.js"))body="export const isSupported=async()=>false;";
+  await route.fulfill({body,contentType:"application/javascript",headers:{"access-control-allow-origin":"*"}});
+ });
+ const page=await context.newPage(), errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.goto(base+"/index.html#recorridos");
+ await page.waitForFunction(()=>document.getElementById("header-user-name").textContent==="Cuenta");
+ await page.locator("#tour-grid [data-reserve-tour]").first().click();
+ await page.locator("#booking-phone").fill("12345");
+ await page.locator("#booking-fields button[type=submit]").click();
+ await page.locator("#booking-confirm-email").click();
+ await page.locator("#booking-sent").waitFor({state:"visible"});
+ assert.match(await page.locator("#sent-message").innerText(),/guardada en este dispositivo/);
+ const initial=await page.evaluate(async()=>{const m=await import("./reservation-sync.js");return m.readReservations();});
+ assert.equal(initial.length,1);assert.equal(initial[0].uid,"a");assert.equal(initial[0].syncStatus,"pending");
+ await page.locator("#booking-sent-close").click();
+ await page.locator("nav [data-view-link=agenda]").click();
+ await page.locator("#view-local-reservations").click();
+ assert.match(await page.locator("#local-reservations-list").innerText(),/Cuenta a/);
+ await page.evaluate(()=>window.__tourSetUser("b"));
+ await page.locator("#view-local-reservations").click();
+ await page.getByText("No hay reservas locales de esta sesión.",{exact:false}).waitFor();
+ assert.doesNotMatch(await page.locator("#local-reservations-list").innerText(),/Cuenta a/);
+ await page.evaluate(()=>{window.__late[0]();window.__tourDown=false;});
+ assert.doesNotMatch(await page.locator("#profile-bookings-list").textContent(),/Reserva tardía/);
+ assert.equal(await page.evaluate(()=>window.__tourWrites.length),0);
+ await page.evaluate(()=>window.__tourSetUser("a"));
+ await page.locator("#view-local-reservations").click();
+ await page.getByText("Recepción en la nube confirmada",{exact:false}).waitFor({timeout:15000});
+ assert.equal(await page.evaluate(()=>window.__tourWrites.length),1);
+ await page.locator("#local-reservations-close").click();
+ await page.locator("#booking-sync-retry").click();
+ assert.equal(await page.evaluate(()=>window.__tourWrites.length),1);
+ await page.evaluate(()=>window.__tourSetUser(null));
+ await page.locator("#view-local-reservations").click();
+ await page.getByText("No hay reservas locales de esta sesión.",{exact:false}).waitFor();
+ assert.deepEqual(errors,[]);
+ await context.close();
+ console.log("Reserva ficticia offline, recepción, reintento, cambio de UID, logout y callback tardío: navegador OK.");
+}finally{await browser?.close();server.kill();}

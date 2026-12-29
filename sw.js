@@ -1,6 +1,6 @@
-const VERSION_CACHE = "2.2.21";
-const CACHE_SHELL = `rosario-shell-${VERSION_CACHE}`;
-const CACHE_RUNTIME = `rosario-runtime-${VERSION_CACHE}`;
+const VERSION_CACHE = "2.2.22";
+const CACHE_SHELL = `magodelostours-shell-${VERSION_CACHE}`;
+const CACHE_RUNTIME = `magodelostours-runtime-${VERSION_CACHE}`;
 const HOME_SHELL = "./index.html";
 const GAME_SHELL = "./juegos.html";
 const APP_SHELL = HOME_SHELL;
@@ -11,12 +11,13 @@ const shellFiles = ["./pwa-offline.js","./pwa-update.js?v=3","./pwa-latest.js?v=
     "./pwa-contact.js?v=1",
     "./juegos.html",
     "./admin.html",
-    "./style.css?v=2.2.21",
+    "./style.css?v=2.2.22",
     "./script.js",
-    "./site.js?v=2.2.9",
+    "./site.js?v=2.2.22",
     "./pwa-update.js?v=4",
     "./pwa-dialogs.js?v=1",
     "./auth-system.js",
+    "./reservation-sync.js",
     "./admin.js",
     "./payment-service.js",
     "./catalog-data.js",
@@ -215,7 +216,7 @@ self.addEventListener("activate", event => {
         caches.keys()
             .then(cacheNames => Promise.all(
                 cacheNames.map(cacheName => {
-                    const isRosarioCache = cacheName.startsWith("rosario-");
+                    const isRosarioCache = (cacheName.startsWith("magodelostours-shell-") || cacheName.startsWith("magodelostours-runtime-"));
                     const isCurrentCache = cacheName === CACHE_SHELL || cacheName === CACHE_RUNTIME;
 
                     if (isRosarioCache && !isCurrentCache) {
@@ -282,8 +283,8 @@ self.addEventListener("fetch", event => {if(new URL(event.request.url).pathname=
 });
 
 // Actualizar estos datos en cada publicación.
-self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.21","notes":"Pie fijo con versión, compartir y buscar actualización; controles de apariencia, instalación, ayuda y preparación sin conexión quedan en Preferencias. La información de tours y reservas no se modifica.","history":[["2.2.17","El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."],["2.2.18","La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos."],["2.2.19","Conservamos explícitamente la sesión de Firebase en Mi cuenta, juegos y administración. Si la conexión inicial falla, se vuelve a intentar al regresar a la aplicación o recuperar internet, sin modificar los permisos."],["2.2.20","Aviso comprobable de preparación sin conexión para sitio, juegos y administración; distingue las funciones locales de las que requieren Firebase."],["2.2.21","Pie fijo con versión, compartir y buscar actualización; controles de apariencia, instalación, ayuda y preparación sin conexión quedan en Preferencias. La información de tours y reservas no se modifica."]]});});
+self.addEventListener('message',event=>{if(event.data?.type==='PWA_GET_RELEASE_NOTES'&&event.ports[0])event.ports[0].postMessage({"type":"PWA_RELEASE_NOTES","version":"2.2.22","notes":"Reservas locales separadas por identidad y reintentos con referencia única; estado de recepción comprobable. Puntajes y datos de perfil aislados por cuenta, sin borrar copias anteriores.","history":[["2.2.17","El panel de gestión permite descargar un respaldo de reservas desde el servidor, con confirmación explícita y sin alterar los datos."],["2.2.18","La búsqueda comprueba la última publicación, permite saltar versiones intermedias y muestra las novedades acumuladas disponibles antes de instalar. Se conservan los datos."],["2.2.19","Conservamos explícitamente la sesión de Firebase en Mi cuenta, juegos y administración. Si la conexión inicial falla, se vuelve a intentar al regresar a la aplicación o recuperar internet, sin modificar los permisos."],["2.2.20","Aviso comprobable de preparación sin conexión para sitio, juegos y administración; distingue las funciones locales de las que requieren Firebase."],["2.2.21","Pie fijo con versión, compartir y buscar actualización; controles de apariencia, instalación, ayuda y preparación sin conexión quedan en Preferencias. La información de tours y reservas no se modifica."],["2.2.22","Reservas locales separadas por identidad y reintentos con referencia única; estado de recepción comprobable. Puntajes y datos de perfil aislados por cuenta, sin borrar copias anteriores."]]});});
 
 // Protocolo de comprobación de la caché de esta versión.
 self.addEventListener('message',event=>{if(event.data?.type!=='PWA_OFFLINE_CHECK'||!event.ports[0])return;
-event.waitUntil((async()=>{const port=event.ports[0];try{const missing=[];const cache=await caches.open(CACHE_SHELL);for(const path of shellFiles){const u=new URL(path,self.registration.scope);const response=await cache.match(u.href);if(!response||!response.ok)missing.push(u.origin===self.location.origin?decodeURIComponent(u.pathname.slice(new URL(self.registration.scope).pathname.length))+u.search:u.href);}port.postMessage({version:"2.2.21",missing});}catch{port.postMessage({version:"2.2.21",error:true});}})());});
+event.waitUntil((async()=>{const port=event.ports[0];try{const missing=[];const cache=await caches.open(CACHE_SHELL);for(const path of shellFiles){const u=new URL(path,self.registration.scope);const response=await cache.match(u.href);if(!response||!response.ok)missing.push(u.origin===self.location.origin?decodeURIComponent(u.pathname.slice(new URL(self.registration.scope).pathname.length))+u.search:u.href);}port.postMessage({version:"2.2.22",missing});}catch{port.postMessage({version:"2.2.22",error:true});}})());});

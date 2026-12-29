@@ -23,6 +23,8 @@ export function initAuthSystem(deps) {
     let unsubBookings = null;
     let unsubReviews = null;
     let activePanel = "account";
+    let subscriptionEpoch = 0;
+    const owns = (uid,epoch) => getState().user?.uid === uid && subscriptionEpoch === epoch;
 
     const els = {
         guest: document.getElementById("auth-guest-panel"),
@@ -267,6 +269,7 @@ export function initAuthSystem(deps) {
         const user = state.user;
         if (!user || !state.firebaseReady) return;
 
+        const epoch=subscriptionEpoch;
         const name = getValue("profile-name");
         const phone = getValue("profile-phone");
         const city = getValue("profile-city");
@@ -280,6 +283,7 @@ export function initAuthSystem(deps) {
 
         try {
             await state.authFns.updateProfile(user, { displayName: name });
+            if(!owns(user.uid,epoch))return;
             const { doc, setDoc, serverTimestamp } = state.firestore;
             await setDoc(doc(state.db, "users", user.uid), {
                 name,
@@ -289,9 +293,10 @@ export function initAuthSystem(deps) {
                 updatedAt: serverTimestamp()
             }, { merge: true });
 
+            if(!owns(user.uid,epoch))return;
             userProfile = { ...userProfile, name, phone, city };
             renderDashboard(user, userProfile);
-            persistAuthUser(user, userProfile);
+
             onProfileLoaded?.(user, userProfile);
             setProfileFeedback("Perfil actualizado.", "success");
         } catch (error) {
@@ -332,12 +337,17 @@ export function initAuthSystem(deps) {
     }
 
     function cleanupSubscriptions() {
+        subscriptionEpoch++;
         unsubProfile?.();
         unsubBookings?.();
         unsubReviews?.();
         unsubProfile = unsubBookings = unsubReviews = null;
         clearList("profile-bookings-list");clearList("profile-reviews-list");
+        els.bookingsList?.replaceChildren(); els.reviewsList?.replaceChildren();
         userProfile = null;
+        for(const el of [els.profileAvatar,els.headerAvatar,els.profileName,els.headerName,els.profileEmail,els.profileSince,els.statBookings,els.statReviews,els.statGames]) if(el) el.textContent="";
+        for(const id of ["profile-name","profile-phone","profile-city"]) {const el=document.getElementById(id);if(el)el.value="";}
+        setText("profile-bookings-status","");
     }
 
     async function loadUserData(user) {
@@ -345,22 +355,25 @@ export function initAuthSystem(deps) {
         const state = getState();
         if (!state.firebaseReady || !user) return;
 
+        const epoch=subscriptionEpoch;
         const { doc, onSnapshot } = state.firestore;
+        renderDashboard(user,{});
         unsubProfile = onSnapshot(doc(state.db, "users", user.uid), snap => {
+            if(!owns(user.uid,epoch))return;
             userProfile = snap.exists() ? snap.data() : {};
             renderDashboard(user, userProfile);
-            persistAuthUser(user, userProfile);
+
             onProfileLoaded?.(user, userProfile);
         }, () => {
-            userProfile = {};
-            renderDashboard(user, userProfile);
+            if(!owns(user.uid,epoch))return;
+            if(!userProfile)renderDashboard(user,{});
         });
 
-        subscribeUserBookings(user.uid);
-        subscribeUserReviews(user.uid);
+        subscribeUserBookings(user.uid,epoch);
+        subscribeUserReviews(user.uid,epoch);
     }
 
-    function subscribeUserBookings(uid) {
+    function subscribeUserBookings(uid,epoch) {
         const state = getState();
         const { collection, onSnapshot, query, where, orderBy } = state.firestore;
 
@@ -369,16 +382,21 @@ export function initAuthSystem(deps) {
                 collection(state.db, "registrations"),
                 where("uid", "==", uid)
             );
-            unsubBookings = onSnapshot(q, snapshot => {
-                renderBookings(snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
-                if (els.statBookings) els.statBookings.textContent = String(snapshot.size);
-            }, () => renderBookings([]));
+            setText("profile-bookings-status","Comprobando reservas con el servidor…");
+            unsubBookings = onSnapshot(q, {includeMetadataChanges:true}, snapshot => {
+                if(!owns(uid,epoch))return;
+                const items=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.uid===uid);
+                if(snapshot.metadata?.fromCache && !items.length){setText("profile-bookings-status","Sin confirmación del servidor. No se puede asegurar que la lista esté vacía.");return;}
+                renderBookings(items.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
+                if (els.statBookings) els.statBookings.textContent = String(items.length);
+                setText("profile-bookings-status",snapshot.metadata?.fromCache||snapshot.metadata?.hasPendingWrites?"Última información disponible; pendiente de confirmar con el servidor.":"Lista confirmada por el servidor.");
+            }, () => {if(owns(uid,epoch))setText("profile-bookings-status","No se pudieron consultar las reservas; se conserva la última lista de esta cuenta.");});
         } catch (_) {
-            renderBookings([]);
+            if(owns(uid,epoch))setText("profile-bookings-status","No se pudieron consultar las reservas.");
         }
     }
 
-    function subscribeUserReviews(uid) {
+    function subscribeUserReviews(uid,epoch) {
         const state = getState();
         const { collection, onSnapshot, query, where, orderBy } = state.firestore;
 
@@ -388,12 +406,13 @@ export function initAuthSystem(deps) {
                 where("uid", "==", uid)
             );
             unsubReviews = onSnapshot(q, snapshot => {
-                renderUserReviews(snapshot.docs.map(d => ({ id: d.id, ...d.data() })).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
-                if (els.statReviews) els.statReviews.textContent = String(snapshot.size);
-            }, () => renderUserReviews([]));
-        } catch (_) {
-            renderUserReviews([]);
-        }
+                if(!owns(uid,epoch))return;
+                const items=snapshot.docs.map(d=>({id:d.id,...d.data()})).filter(r=>r.uid===uid);
+                if(snapshot.metadata?.fromCache&&!items.length)return;
+                renderUserReviews(items.sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)));
+                if (els.statReviews) els.statReviews.textContent = String(items.length);
+            }, () => {if(owns(uid,epoch)&&els.reviewsList&&!els.reviewsList.children.length)els.reviewsList.textContent="No se pudieron consultar las reseñas.";});
+        } catch (_) { if(owns(uid,epoch)&&els.reviewsList)els.reviewsList.textContent="No se pudieron consultar las reseñas."; }
     }
 
     function renderBookings(items) {
@@ -464,16 +483,11 @@ export function initAuthSystem(deps) {
     }
 
     function countGameScores() {
-        try {
-            const memory = JSON.parse(localStorage.getItem("leaderboard_memory") || "[]");
-            const challenge = JSON.parse(localStorage.getItem("leaderboard_challenge") || "[]");
-            const uid = getState().user?.uid;
-            if (!uid) return memory.length + challenge.length;
-            const mine = [...memory, ...challenge].filter(e => e.uid === uid || e.name);
-            return mine.length;
-        } catch (_) {
-            return 0;
-        }
+        const uid=getState().user?.uid; if(!uid)return 0;
+        try{return ["memory","challenge"].reduce((n,game)=>{
+            const rows=JSON.parse(localStorage.getItem("magodelostours:scores:"+encodeURIComponent(uid)+":"+game)||"[]");
+            return n+rows.filter(r=>r.uid===uid).length;
+        },0);}catch{return 0;}
     }
 
     function renderDashboard(user, profile = {}) {
@@ -511,18 +525,6 @@ export function initAuthSystem(deps) {
         document.getElementById("profile-panel-reviews")?.toggleAttribute("hidden", panel !== "reviews");
     }
 
-    function persistAuthUser(user, profile = {}) {
-        try {
-            localStorage.setItem("authUser", JSON.stringify({
-                uid: user.uid,
-                email: user.email || null,
-                displayName: profile.name || user.displayName || null,
-                phoneNumber: profile.phone || user.phoneNumber || null,
-                photoURL: profile.photoURL || user.photoURL || null
-            }));
-        } catch (_) {}
-    }
-
     function setSubmitting(isSubmitting) {
         if (els.authSubmit) els.authSubmit.disabled = isSubmitting;
         if (els.googleBtn) els.googleBtn.disabled = isSubmitting;
@@ -547,43 +549,10 @@ export function initAuthSystem(deps) {
             cleanupSubscriptions();
             if (els.headerChip) els.headerChip.hidden = true;
             if (els.navPerfil) els.navPerfil.hidden = false;
-            try { localStorage.removeItem("authUser"); } catch (_) {}
+
             setAuthTab("login");
         }
     }
 
     return { updateAuthUI };
-}
-
-export async function saveRegistrationToCloud(state, booking) {
-    if (!state.firebaseReady || !state.firestore) return null;
-
-    try {
-        const { addDoc, collection, serverTimestamp } = state.firestore;
-        const docRef = await addDoc(collection(state.db, "registrations"), {
-            name: booking.name,
-            email: booking.email,
-            phone: booking.phone,
-            tour: booking.tour,
-            agendaId: booking.agendaId || "",
-            meeting: booking.meeting || "",
-            date: booking.date || "A coordinar",
-            people: booking.people || 1,
-            duration: booking.duration || "",
-            priceLabel: booking.priceLabel || "",
-            pricePerPerson: booking.pricePerPerson || null,
-            priceTotal: booking.priceTotal || null,
-            message: booking.message || "",
-            source: booking.source || "recorrido",
-            uid: booking.uid || state.user?.uid || null,
-            status: "pending",
-            deposit: "pending",
-            paymentProvider: "manual",
-            createdAt: serverTimestamp()
-        });
-        return docRef.id;
-    } catch (error) {
-        console.warn("No se pudo sincronizar la reserva con Firebase.", error);
-        return null;
-    }
 }

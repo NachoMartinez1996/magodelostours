@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
-<head><meta name="pwa-version" content="2.2.21">
+<head><meta name="pwa-version" content="2.2.22">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta
@@ -21,7 +21,7 @@
     <link rel="icon" type="image/png" sizes="32x32" href="Favicon/favicon-32x32.png">
     <link rel="icon" type="image/png" sizes="16x16" href="Favicon/favicon-16x16.png">
     <link rel="apple-touch-icon" sizes="180x180" href="Favicon/apple-icon-180x180.png">
-    <link rel="stylesheet" href="style.css?v=2.2.21">
+    <link rel="stylesheet" href="style.css?v=2.2.22">
 <script>(()=>{const key='magodelostours:appearance:v1',def='light',m=matchMedia('(prefers-color-scheme: dark)'),valid=v=>['light','dark','system'].includes(v);let mode=def;try{const v=localStorage.getItem(key);if(valid(v))mode=v}catch{}function apply(){const t=mode==='system'?(m.matches?'dark':'light'):mode;document.documentElement.dataset.pwaTheme=t;document.documentElement.style.colorScheme=t;document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pwaAppearanceChoice===mode)))}apply();document.addEventListener('DOMContentLoaded',()=>{document.querySelectorAll('[data-pwa-appearance-choice]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.pwaAppearanceChoice;try{localStorage.setItem(key,mode)}catch{}apply()}));apply()});m.addEventListener('change',()=>{if(mode==='system')apply()});window.addEventListener('storage',e=>{if(e.key===key){mode=valid(e.newValue)?e.newValue:def;apply()}})})();</script><script src="./pwa-latest.js?v=1"></script><style>/* PWA-Standards 1.6 · pie fijo compacto */ 
 #pwa-dock{position:fixed!important;inset:auto 0 0!important;z-index:80;display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;gap:.35rem .6rem;width:100%!important;max-width:none!important;min-width:0;box-sizing:border-box;margin:0!important;padding:.45rem max(.6rem,env(safe-area-inset-right)) calc(.45rem + env(safe-area-inset-bottom)) max(.6rem,env(safe-area-inset-left))!important;border:0!important;border-top:1px solid var(--line,var(--border,#8d919b))!important;border-radius:0!important;background:var(--panel,var(--card,Canvas))!important;color:var(--ink,var(--text,CanvasText))!important;box-shadow:0 -3px 16px #0002;font:inherit;text-align:center}
 #pwa-dock button{font:inherit;font-size:.8rem;min-height:44px;max-width:100%;margin:0!important;padding:.35rem .65rem!important;white-space:normal;line-height:1.2;border:1px solid var(--line,var(--border,#8d919b));border-radius:.55rem;color:inherit;background:transparent;cursor:pointer;text-decoration:none}
@@ -222,7 +222,7 @@
         </section>
     </main>
 
-    <footer id="pwa-dock" aria-label="Controles de la aplicación"><span class="pwa-dock-version">Versión 2.2.21</span><button id="pwa-share-open" type="button" aria-haspopup="dialog">Compartir</button><button id="pwa-check-update" type="button">Buscar actualización</button><button id="pwa-settings-open" type="button" aria-haspopup="dialog">Preferencias</button><p id="pwa-dock-feedback" role="status"></p></footer><dialog id="pwa-settings-menu" aria-labelledby="pwa-settings-title"><div class="pwa-menu-head"><h2 id="pwa-settings-title">Preferencias y ayuda</h2><button id="pwa-settings-close" type="button">Cerrar</button></div><div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><div class="status-pills" aria-live="polite">
+    <footer id="pwa-dock" aria-label="Controles de la aplicación"><span class="pwa-dock-version">Versión 2.2.22</span><button id="pwa-share-open" type="button" aria-haspopup="dialog">Compartir</button><button id="pwa-check-update" type="button">Buscar actualización</button><button id="pwa-settings-open" type="button" aria-haspopup="dialog">Preferencias</button><p id="pwa-dock-feedback" role="status"></p></footer><dialog id="pwa-settings-menu" aria-labelledby="pwa-settings-title"><div class="pwa-menu-head"><h2 id="pwa-settings-title">Preferencias y ayuda</h2><button id="pwa-settings-close" type="button">Cerrar</button></div><div class="pwa-appearance"><span>Apariencia</span><div role="group" aria-label="Apariencia"><button type="button" data-pwa-appearance-choice="light" aria-pressed="true">☀ Claro</button><button type="button" data-pwa-appearance-choice="dark" aria-pressed="false">☾ Oscuro</button><button type="button" data-pwa-appearance-choice="system" aria-pressed="false">◐ Sistema</button></div></div><div class="status-pills" aria-live="polite">
                     <div id="offline-status" class="status-pill status-pill--pending">
                         <span class="status-pill__icon" aria-hidden="true"></span>
                         <span id="offline-status-label">Comprobando modo offline...</span>
